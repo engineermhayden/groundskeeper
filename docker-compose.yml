@@ -93,6 +93,7 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./staticfiles:/srv/static:ro
+      - ./media:/srv/media:ro
     ports:
       - "${NGINX_PORT:-8080}:80"
     depends_on:

@@ -213,6 +213,7 @@
     try {
       const multipart = file.size > MULTIPART_THRESHOLD;
       const init = await api("/api/media/uploads/initiate/", {
+        method: "POST",
         json: Object.assign({ multipart }, meta),
       });
 
@@ -220,7 +221,7 @@
         await directUpload(file, extra, row);
       } else if (init.mode === "put") {
         await putWithProgress(init.url, file, file.type, (f) => row.set(f * 95));
-        await api("/api/media/uploads/complete/", { json: { asset: init.asset } });
+        await api("/api/media/uploads/complete/", { method: "POST", json: { asset: init.asset } });
         row.set(100); row.done(true);
       } else if (init.mode === "multipart") {
         await uploadMultipart(file, init, row);
