@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Admin Dashboard, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap mon-wrap" id="mon-app"
+         data-platform-admin="{{ is_platform_admin|yesno:'1,0' }}">
+
+  <header class="mon-head">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p class="muted">Monitoring, analytics &amp; platform management.</p>
+    </div>
+    <div class="mon-health" id="mon-health-pill" title="System health">
+      <span class="dot"></span><span class="lbl">Checking…</span>
+    </div>
+  </header>
+
+  <!-- KPI cards -->
+  <div class="mon-kpis" id="mon-kpis">
+    <div class="state-panel sm"><div class="spinner"></div></div>
+  </div>
+
+  <!-- Tabs -->
+  <nav class="mon-tabs" id="mon-tabs" role="tablist">
+    <button class="mon-tab is-active" data-tab="overview" role="tab">Overview</button>
+    <button class="mon-tab" data-tab="users" role="tab">Users</button>
+    <button class="mon-tab" data-tab="ai" role="tab">AI Usage &amp; Cost</button>
+    <button class="mon-tab" data-tab="subs" role="tab">Subscriptions</button>
+    <button class="mon-tab" data-tab="feedback" role="tab">Feedback</button>
+    <button class="mon-tab" data-tab="waitlist" role="tab">Waitlist</button>
+    <button class="mon-tab" data-tab="reference" role="tab">Reference Data</button>
+    <button class="mon-tab" data-tab="trash" role="tab">Trash</button>
+  </nav>
+
+  <!-- Overview -->
+  <div class="mon-panel is-active" data-panel="overview">
+    <div class="mon-grid two">
+      <div class="card chart-card">
+        <h3>Tenants by plan</h3>
+        <canvas id="chart-tiers" height="220"></canvas>
+      </div>
+      <div class="card chart-card">
+        <h3>System health components</h3>
+        <ul class="health-list" id="health-components"><li class="muted">Loading…</li></ul>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Open usage alerts</h3>
+      <div id="alerts-table" class="mon-table-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- Users -->
+  <div class="mon-panel" data-panel="users">
+    <div class="card">
+      <div class="mon-toolbar">
+        <h3>User management</h3>
+        <input type="search" id="user-search" class="input" placeholder="Search users…" />
+      </div>
+      <div id="users-table" class="mon-table-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- AI usage -->
+  <div class="mon-panel" data-panel="ai">
+    <div class="mon-grid two">
+      <div class="card chart-card">
+        <h3>Requests &amp; cost (daily)</h3>
+        <canvas id="chart-ai-timeseries" height="220"></canvas>
+      </div>
+      <div class="card chart-card">
+        <h3>Cost by tenant</h3>
+        <canvas id="chart-ai-cost" height="220"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Per-tenant AI usage</h3>
+      <div id="ai-table" class="mon-table-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- Subscriptions -->
+  <div class="mon-panel" data-panel="subs">
+    <div class="mon-grid two">
+      <div class="card chart-card">
+        <h3>Subscriptions by status</h3>
+        <canvas id="chart-sub-status" height="220"></canvas>
+      </div>
+      <div class="card chart-card">
+        <h3>Churn (last 12 weeks)</h3>
+        <canvas id="chart-churn" height="220"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Recent subscription events</h3>
+      <div id="sub-events-table" class="mon-table-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- Feedback -->
+  <div class="mon-panel" data-panel="feedback">
+    <div class="card">
+      <div class="mon-toolbar">
+        <h3>Feedback review</h3>
+        <select id="feedback-filter" class="input">
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="">All</option>
+        </select>
+      </div>
+      <div id="feedback-list" class="feedback-list"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- Waitlist -->
+  <div class="mon-panel" data-panel="waitlist">
+    <div class="card">
+      <h3>Payment waitlist</h3>
+      <div id="waitlist-table" class="mon-table-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- Reference data -->
+  <div class="mon-panel" data-panel="reference">
+    <div class="card">
+      <h3>Reference data management</h3>
+      <p class="muted">Dynamic lookup tables that drive dropdowns and business rules across the platform.</p>
+      <ul class="ref-links" id="ref-links"></ul>
+    </div>
+  </div>
+
+  <!-- Trash -->
+  <div class="mon-panel" data-panel="trash">
+    <div class="card">
+      <h3>Trash &amp; restore</h3>
+      <p class="muted">Soft-deleted records. Restore returns them to active use.</p>
+      <div id="trash-table" class="mon-table-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+</section>
+
+<script src="{% static 'js/vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/monitoring.js' %}" defer></script>
+{% endblock %}

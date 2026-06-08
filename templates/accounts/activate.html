@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Account activation, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="container" style="max-width:36rem;margin:4rem auto;text-align:center">
+  {% if success %}
+    <h1>You're all set 🎉</h1>
+    <p>Your email is confirmed and your account is now active.</p>
+    <p><a class="btn" href="/">Continue to Groundskeeper™</a></p>
+  {% else %}
+    <h1>Activation link invalid</h1>
+    <p>This activation link is invalid or has expired. Request a new one from
+       the sign-in page.</p>
+  {% endif %}
+</section>
+{% endblock %}

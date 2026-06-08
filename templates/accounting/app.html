@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Accounting, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap" id="acct-app"
+         data-can-manage="{{ can_manage|yesno:'1,0' }}"
+         data-can-approve="{{ can_approve|yesno:'1,0' }}">
+  <div class="app-head">
+    <div>
+      <span class="lp-kicker">Finance</span>
+      <h1>Accounting &amp; Move-Out backup</h1>
+      <p>Expenses (AP), invoices (AR), and the searchable digital backup of the paper move-out file.</p>
+    </div>
+    <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
+      <label class="badge muted" style="display:flex;gap:.4rem;align-items:center;cursor:pointer;">
+        <input type="checkbox" id="show-trash" /> Show trash
+      </label>
+      <button type="button" class="btn-primary" id="btn-new" data-manage-only hidden>+ New</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="expenses" role="tab">Expenses</button>
+    <button class="tab" data-tab="invoices" role="tab">Invoices</button>
+    <button class="tab" data-tab="move-outs" role="tab">Move-out files</button>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" class="input grow" id="search" placeholder="Search…" autocomplete="off" />
+    <select class="input" id="filter-status"><option value="">All statuses</option></select>
+  </div>
+
+  <div id="panel"><!-- table / states injected here --></div>
+</section>
+
+<!-- Record modal -->
+<div class="modal-back" id="modal-back" hidden>
+  <form class="modal" id="form" novalidate>
+    <h2 id="modal-title">Edit</h2>
+    <p class="sub" id="modal-sub"></p>
+    <div id="form-fields"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="modal-cancel">Cancel</button>
+      <button type="submit" class="btn-primary" id="modal-save">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- Export viewer modal -->
+<div class="modal-back" id="export-back" hidden>
+  <div class="modal">
+    <h2>Export preview</h2>
+    <p class="sub" id="export-sub">QuickBooks / Xero payload (stub)</p>
+    <pre id="export-json" class="acct-json"></pre>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="export-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<script>
+  window.GK_CAN_MANAGE = "{{ can_manage|yesno:'1,0' }}" === "1";
+  window.GK_CAN_APPROVE = "{{ can_approve|yesno:'1,0' }}" === "1";
+</script>
+<script src="{% static 'js/accounting.js' %}" defer></script>
+{% endblock %}

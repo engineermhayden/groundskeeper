@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Time &amp; Mileage, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap" id="tt-app"
+         data-can-manage="{{ can_manage_reimbursements|yesno:'1,0' }}"
+         data-can-approve="{{ can_approve|yesno:'1,0' }}">
+  <div class="app-head">
+    <div>
+      <span class="lp-kicker">Field operations</span>
+      <h1>Time, Mileage &amp; Reimbursement</h1>
+      <p>Clock-in/out time entries, mileage logged at your reference rate, and reimbursement requests that bundle approved expenses, mileage, and out-of-pocket receipts.</p>
+    </div>
+    <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
+      <label class="badge muted" style="display:flex;gap:.4rem;align-items:center;cursor:pointer;">
+        <input type="checkbox" id="show-trash" /> Show trash
+      </label>
+      <button type="button" class="btn-ghost" id="btn-clock" hidden>⏱ Clock in</button>
+      <button type="button" class="btn-primary" id="btn-new" hidden>+ New</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="time-entries" role="tab">Time entries</button>
+    <button class="tab" data-tab="mileage-logs" role="tab">Mileage</button>
+    <button class="tab" data-tab="reimbursements" role="tab">Reimbursements</button>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" class="input grow" id="search" placeholder="Search…" autocomplete="off" />
+    <select class="input" id="filter-status">
+      <option value="">All statuses</option>
+      <option value="draft">Draft</option>
+      <option value="submitted">Submitted</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+      <option value="paid">Paid</option>
+    </select>
+  </div>
+
+  <div id="panel"><!-- table / states injected here --></div>
+</section>
+
+<!-- Record modal -->
+<div class="modal-back" id="modal-back" hidden>
+  <form class="modal" id="form" novalidate>
+    <h2 id="modal-title">Edit</h2>
+    <p class="sub" id="modal-sub"></p>
+    <div id="form-fields"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="modal-cancel">Cancel</button>
+      <button type="submit" class="btn-primary" id="modal-save">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<script>
+  window.GK_CAN_MANAGE = "{{ can_manage_reimbursements|yesno:'1,0' }}" === "1";
+  window.GK_CAN_APPROVE = "{{ can_approve|yesno:'1,0' }}" === "1";
+  window.GK_CAN_LOG_TIME = "{{ can_log_time|yesno:'1,0' }}" === "1";
+  window.GK_CAN_LOG_MILEAGE = "{{ can_log_mileage|yesno:'1,0' }}" === "1";
+</script>
+<script src="{% static 'js/timetracking.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Properties &amp; Units, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap" id="props-app" data-can-manage="{{ can_manage|yesno:'1,0' }}">
+  <div class="app-head">
+    <div>
+      <span class="lp-kicker">Portfolio</span>
+      <h1>Properties &amp; Units</h1>
+      <p>Your portfolio, keyed by property number, units, appliances &amp; tenancies.</p>
+    </div>
+    <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
+      <label class="badge muted" style="display:flex;gap:.4rem;align-items:center;cursor:pointer;">
+        <input type="checkbox" id="show-trash" /> Show trash
+      </label>
+      <button type="button" class="btn-primary" id="btn-new" data-manage-only hidden>+ New</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="properties" role="tab">Properties</button>
+    <button class="tab" data-tab="units" role="tab">Units</button>
+    <button class="tab" data-tab="appliances" role="tab">Appliances</button>
+    <button class="tab" data-tab="tenancies" role="tab">Tenancies</button>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" class="input grow" id="search" placeholder="Search…" autocomplete="off" />
+  </div>
+
+  <div id="panel"><!-- table / states injected here --></div>
+</section>
+
+<!-- Modal -->
+<div class="modal-back" id="modal-back" hidden>
+  <form class="modal" id="form" novalidate>
+    <h2 id="modal-title">Edit</h2>
+    <p class="sub" id="modal-sub"></p>
+    <div id="form-fields"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="modal-cancel">Cancel</button>
+      <button type="submit" class="btn-primary" id="modal-save">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<script>window.GK_CAN_MANAGE = "{{ can_manage|yesno:'1,0' }}" === "1";</script>
+<script src="{% static 'js/properties.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Organization Settings, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap settings-wrap">
+  <header class="profile-head">
+    <h1>Organization Settings</h1>
+    <p class="muted">
+      {% if user.is_org_admin %}
+        Manage your organization's name and brand logo.
+      {% else %}
+        View your organization's details. Changes are managed by your CFO or Owner.
+      {% endif %}
+    </p>
+  </header>
+
+  <div class="profile-grid">
+    <!-- Organization summary -->
+    <div class="card profile-summary">
+      <h3>Organization</h3>
+      <div class="org-identity">
+        <span class="org-logo-frame" id="org-logo-frame">
+          {% if user.organization.logo %}
+            <img id="org-logo-img" src="{{ user.organization.logo.url }}"
+                 alt="{{ user.organization.name }} logo" />
+          {% else %}
+            <span class="org-logo-empty" id="org-logo-empty" aria-hidden="true">
+              {{ user.organization.name|slice:":1"|upper }}
+            </span>
+          {% endif %}
+        </span>
+        <div>
+          <p class="org-identity-name" id="org-identity-name">{{ user.organization.name|default:"—" }}</p>
+          <p class="muted">{{ user.organization.get_plan_tier_display }} plan</p>
+        </div>
+      </div>
+    </div>
+
+    {% if user.is_org_admin %}
+    <!-- Editable: name -->
+    <div class="card">
+      <h3>Name</h3>
+      <form id="org-name-form" novalidate>
+        <div class="field">
+          <label for="org_name">Organization name</label>
+          <input class="input" type="text" id="org_name" name="name"
+                 value="{{ user.organization.name }}" maxlength="255" autocomplete="organization" />
+        </div>
+        <p class="field err" id="org-name-error" role="alert"></p>
+        <button type="submit" class="btn-primary" id="org-name-save">Save name</button>
+      </form>
+    </div>
+
+    <!-- Editable: logo -->
+    <div class="card">
+      <h3>Logo</h3>
+      <p class="muted">PNG, JPG, SVG or WEBP. Square images look best.</p>
+      <form id="org-logo-form" novalidate>
+        <div class="field">
+          <label for="org_logo">Upload a logo</label>
+          <input class="input" type="file" id="org_logo" name="logo"
+                 accept="image/png,image/jpeg,image/svg+xml,image/webp" />
+        </div>
+        <p class="field err" id="org-logo-error" role="alert"></p>
+        <div class="form-row">
+          <button type="submit" class="btn-primary" id="org-logo-save">Upload logo</button>
+          <button type="button" class="btn-ghost" id="org-logo-remove"
+                  {% if not user.organization.logo %}hidden{% endif %}>Remove logo</button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="card">
+      <h3>Permissions</h3>
+      <p class="muted">
+        Only the CFO or Owner can change the organization name or logo.
+        Contact them if these details need updating.
+      </p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+{% if user.is_org_admin %}<script src="{% static 'js/org_settings.js' %}" defer></script>{% endif %}
+{% endblock %}

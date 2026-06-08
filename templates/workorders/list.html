@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Work Orders, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap" id="wo-app" data-can-manage="{{ can_manage|yesno:'1,0' }}" data-can-create="{{ can_create|yesno:'1,0' }}">
+  <div class="app-head">
+    <div>
+      <span class="lp-kicker">Operations</span>
+      <h1>Work Orders</h1>
+      <p>Maintenance jobs filed against the property number, status, priority &amp; cost.</p>
+    </div>
+    <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
+      <label class="badge muted" style="display:flex;gap:.4rem;align-items:center;cursor:pointer;">
+        <input type="checkbox" id="show-trash" /> Show trash
+      </label>
+      <a href="#schedules" class="btn-ghost" id="btn-schedules">Recurring</a>
+      <button type="button" class="btn-primary" id="btn-new" hidden>+ New work order</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="work-orders" role="tab">Work orders</button>
+    <button class="tab" data-tab="schedules" role="tab">Recurring schedules</button>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" class="input grow" id="search" placeholder="Search…" autocomplete="off" />
+    <select class="input" id="filter-status"><option value="">All statuses</option></select>
+    <select class="input" id="filter-priority"><option value="">All priorities</option></select>
+  </div>
+
+  <div id="panel"><!-- table / states injected here --></div>
+</section>
+
+<!-- Modal -->
+<div class="modal-back" id="modal-back" hidden>
+  <form class="modal" id="form" novalidate>
+    <h2 id="modal-title">Edit</h2>
+    <p class="sub" id="modal-sub"></p>
+    <div id="form-fields"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="modal-cancel">Cancel</button>
+      <button type="submit" class="btn-primary" id="modal-save">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<script>
+  window.GK_CAN_MANAGE = "{{ can_manage|yesno:'1,0' }}" === "1";
+  window.GK_CAN_CREATE = "{{ can_create|yesno:'1,0' }}" === "1";
+  window.GK_USER_ID = {{ current_user_id|default:"null" }};
+</script>
+<script src="{% static 'js/workorders.js' %}" defer></script>
+{% endblock %}

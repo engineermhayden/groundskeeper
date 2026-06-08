@@ -1,0 +1,53 @@
+{
+  "name": "Groundskeeper™, Property Management",
+  "short_name": "Groundskeeper",
+  "description": "Real-time, multi-tenant property management & maintenance operations, work orders, media, time, mileage, accounting and AI assist.",
+  "id": "/app/today/",
+  "start_url": "/app/today/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#f5f7f2",
+  "theme_color": "#516838",
+  "lang": "en-US",
+  "dir": "ltr",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/static/icons/groundhog.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/groundhog-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today",
+      "short_name": "Today",
+      "url": "/app/today/?source=pwa",
+      "icons": [{ "src": "/static/icons/groundhog.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Work Orders",
+      "short_name": "Work Orders",
+      "url": "/app/work-orders/?source=pwa"
+    },
+    {
+      "name": "Upload Photos",
+      "short_name": "Media",
+      "url": "/app/media/?source=pwa"
+    },
+    {
+      "name": "Messages",
+      "short_name": "Messages",
+      "url": "/app/messages/?source=pwa"
+    }
+  ]
+}

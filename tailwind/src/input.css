@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-lg bg-groundskeeper-600 px-5 py-2.5 font-medium text-white shadow-sm transition hover:bg-groundskeeper-700 focus:outline-none focus:ring-2 focus:ring-groundskeeper-400;
+  }
+  .card {
+    @apply rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800;
+  }
+}

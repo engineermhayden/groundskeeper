@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+
+# Django
+*.log
+db.sqlite3
+staticfiles/
+media/
+
+# Env / secrets
+.env
+
+# Data (bind-mounted service state)
+data/
+
+# Node / Tailwind
+node_modules/
+frontend/node_modules/
+
+# Editor
+.idea/
+.vscode/
+
+.env.prod

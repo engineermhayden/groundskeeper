@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Profile, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap profile-wrap">
+  <header class="profile-head">
+    <h1>My Profile</h1>
+    <p class="muted">Update your personal details and password.</p>
+  </header>
+
+  <div class="profile-grid">
+    <!-- Account summary -->
+    <div class="card profile-summary">
+      <h3>Account</h3>
+      <dl class="profile-meta">
+        <dt>Email</dt><dd>{{ user.email }}</dd>
+        <dt>Organization</dt><dd>{{ user.organization.name|default:"—" }}</dd>
+        <dt>Role</dt><dd>{{ user.role.name|default:user.role.slug|default:"—" }}</dd>
+      </dl>
+      <p class="muted profile-note">Your email, organization and role are managed by your administrator.</p>
+    </div>
+
+    <!-- Profile details -->
+    <div class="card">
+      <h3>Personal details</h3>
+      <form id="profile-form" novalidate>
+        <div class="field">
+          <label for="first_name">First name</label>
+          <input class="input" type="text" id="first_name" name="first_name"
+                 value="{{ user.first_name }}" autocomplete="given-name" />
+        </div>
+        <div class="field">
+          <label for="last_name">Last name</label>
+          <input class="input" type="text" id="last_name" name="last_name"
+                 value="{{ user.last_name }}" autocomplete="family-name" />
+        </div>
+        <div class="field">
+          <label for="phone">Phone</label>
+          <input class="input" type="tel" id="phone" name="phone"
+                 value="{{ user.phone }}" autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="title">Title</label>
+          <input class="input" type="text" id="title" name="title"
+                 value="{{ user.title }}" autocomplete="organization-title" />
+        </div>
+        <div class="field">
+          <label for="company">Company</label>
+          <input class="input" type="text" id="company" name="company"
+                 value="{{ user.company }}" autocomplete="organization" />
+        </div>
+        <p class="field err" id="profile-error" role="alert"></p>
+        <button type="submit" class="btn-primary" id="profile-save">Save changes</button>
+      </form>
+    </div>
+
+    <!-- Change password -->
+    <div class="card">
+      <h3>Change password</h3>
+      <form id="password-form" novalidate>
+        <div class="field">
+          <label for="current_password">Current password</label>
+          <input class="input" type="password" id="current_password"
+                 name="current_password" autocomplete="current-password" />
+        </div>
+        <div class="field">
+          <label for="new_password">New password</label>
+          <input class="input" type="password" id="new_password"
+                 name="new_password" autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label for="confirm_password">Confirm new password</label>
+          <input class="input" type="password" id="confirm_password"
+                 name="confirm_password" autocomplete="new-password" />
+        </div>
+        <p class="field err" id="password-error" role="alert"></p>
+        <button type="submit" class="btn-primary" id="password-save">Update password</button>
+      </form>
+    </div>
+  </div>
+</section>
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/profile.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Media Library, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap" id="media-app" data-can-upload="{{ can_upload|yesno:'1,0' }}">
+  <div class="app-head">
+    <div>
+      <span class="lp-kicker">Unlimited storage</span>
+      <h1>Media Library</h1>
+      <p>Every photo &amp; video, filed against the right property number, no caps.</p>
+    </div>
+    <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
+      <label class="badge muted" style="display:flex;gap:.4rem;align-items:center;cursor:pointer;">
+        <input type="checkbox" id="show-trash" /> Show trash
+      </label>
+      <button type="button" class="btn-ghost" id="btn-capture" data-upload-only hidden>📷 Capture</button>
+      <button type="button" class="btn-primary" id="btn-upload" data-upload-only hidden>+ Upload</button>
+    </div>
+  </div>
+
+  <div class="toolbar" style="flex-wrap:wrap;gap:.6rem;">
+    <input type="search" class="input grow" id="search" placeholder="Search media…" autocomplete="off" />
+    <select class="input" id="filter-property"><option value="">All properties</option></select>
+    <select class="input" id="filter-unit"><option value="">All units</option></select>
+    <select class="input" id="filter-type">
+      <option value="">All types</option>
+      <option value="image">Images</option>
+      <option value="video">Videos</option>
+      <option value="document">Documents</option>
+      <option value="audio">Audio</option>
+    </select>
+    <select class="input" id="filter-tag"><option value="">All tags</option></select>
+  </div>
+
+  <!-- Hidden inputs that trigger native file / camera pickers. -->
+  <input type="file" id="file-input" multiple accept="image/*,video/*,application/pdf" hidden />
+  <input type="file" id="camera-input" accept="image/*,video/*" capture="environment" hidden />
+
+  <div id="dropzone" class="dropzone" hidden>
+    <p>Drop files here or use <strong>Upload</strong> / <strong>Capture</strong>. Large videos stream in chunks.</p>
+  </div>
+
+  <div id="uploads" class="upload-list" aria-live="polite"></div>
+
+  <div id="panel"><!-- gallery / states injected here --></div>
+</section>
+
+<!-- Detail + versions modal -->
+<div class="modal-back" id="modal-back" hidden>
+  <div class="modal" id="detail-modal" role="dialog" aria-modal="true">
+    <h2 id="detail-title">Media</h2>
+    <div id="detail-body"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="detail-close">Close</button>
+      <button type="button" class="btn-primary" id="detail-newversion" data-upload-only hidden>Upload new version</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<script>
+  window.GK_CAN_UPLOAD = "{{ can_upload|yesno:'1,0' }}" === "1";
+</script>
+<script src="{% static 'js/media.js' %}" defer></script>
+{% endblock %}

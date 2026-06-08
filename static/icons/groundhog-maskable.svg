@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Groundskeeper groundhog (maskable)">
+  <rect width="512" height="512" fill="#516838"/>
+  <g transform="translate(0,28) scale(0.88) translate(34,0)">
+    <ellipse cx="256" cy="430" rx="170" ry="42" fill="#40512f"/>
+    <ellipse cx="256" cy="332" rx="112" ry="116" fill="#8a6a4a"/>
+    <ellipse cx="256" cy="356" rx="74" ry="80" fill="#b08a63"/>
+    <ellipse cx="256" cy="212" rx="100" ry="94" fill="#8a6a4a"/>
+    <circle cx="180" cy="152" r="28" fill="#8a6a4a"/>
+    <circle cx="332" cy="152" r="28" fill="#8a6a4a"/>
+    <ellipse cx="256" cy="244" rx="58" ry="48" fill="#d8b88f"/>
+    <circle cx="216" cy="198" r="14" fill="#2d2117"/>
+    <circle cx="296" cy="198" r="14" fill="#2d2117"/>
+    <ellipse cx="256" cy="228" rx="17" ry="12" fill="#2d2117"/>
+    <rect x="245" y="250" width="10" height="20" rx="3" fill="#fff"/>
+    <rect x="257" y="250" width="10" height="20" rx="3" fill="#fff"/>
+    <path d="M156 152 a100 100 0 0 1 200 0 z" fill="#e0a73a"/>
+    <rect x="146" y="148" width="220" height="18" rx="9" fill="#c98f24"/>
+  </g>
+</svg>

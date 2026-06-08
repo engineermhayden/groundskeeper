@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ work_order_number|default:"Work order" }}, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap wo-detail" id="wo-detail"
+         data-wo-id="{{ work_order_id }}"
+         data-can-manage="{{ can_manage|yesno:'1,0' }}"
+         data-can-approve="{{ can_approve|yesno:'1,0' }}">
+
+  <a href="/app/work-orders/" class="wo-back">← All work orders</a>
+
+  <div id="wo-loading" class="state-panel"><div class="spinner"></div><p>Loading work order…</p></div>
+  <div id="wo-error" class="state-panel error" hidden><p id="wo-error-msg"></p><button class="btn-ghost" id="wo-retry">Retry</button></div>
+
+  <div id="wo-body" hidden>
+    <div class="wo-head">
+      <div>
+        <span class="lp-kicker" id="wo-number"></span>
+        <h1 id="wo-title"></h1>
+        <p id="wo-property" class="muted"></p>
+      </div>
+      <div class="wo-head-meta">
+        <div id="wo-chips" class="wo-chip-row"></div>
+        <div id="wo-presence" class="wo-presence" title="Viewing now"></div>
+      </div>
+    </div>
+
+    <div class="wo-grid">
+      <!-- Main column -->
+      <div class="wo-main">
+        <div class="card wo-card">
+          <h3>Details</h3>
+          <p id="wo-description" class="wo-desc"></p>
+          <dl class="wo-facts" id="wo-facts"></dl>
+        </div>
+
+        <div class="card wo-card" data-manage-section>
+          <div class="wo-card-head">
+            <h3>Status &amp; approval</h3>
+          </div>
+          <div class="wo-actions">
+            <label>Status
+              <select class="input" id="status-select"></select>
+            </label>
+            <div class="wo-approval" id="wo-approval-box">
+              <span id="wo-approval-label" class="muted"></span>
+              <div id="approval-actions" class="wo-approval-actions" hidden>
+                <button type="button" class="btn-primary btn-xs" id="btn-approve">Approve</button>
+                <button type="button" class="btn-ghost btn-xs" id="btn-reject">Reject</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card wo-card">
+          <h3>Labor &amp; materials</h3>
+          <div id="wo-lines"></div>
+          <p class="wo-total" id="wo-total"></p>
+        </div>
+
+        <div class="card wo-card">
+          <h3>Before / after media</h3>
+          <div class="wo-media-grid" id="wo-media"></div>
+          <form class="wo-media-form" id="media-form" data-manage-section>
+            <select class="input" id="media-phase">
+              <option value="before">Before</option>
+              <option value="during">During</option>
+              <option value="after">After</option>
+            </select>
+            <input class="input grow" id="media-url" type="url" placeholder="Image / video URL" />
+            <input class="input grow" id="media-caption" type="text" placeholder="Caption (optional)" />
+            <button type="submit" class="btn-ghost">Add</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Thread column -->
+      <aside class="wo-thread card">
+        <div class="wo-thread-head">
+          <h3>Discussion</h3>
+          <span class="wo-conn" id="wo-conn" title="Realtime status">●</span>
+        </div>
+        <div class="wo-messages" id="wo-messages"></div>
+        <div class="wo-typing" id="wo-typing"></div>
+        <form class="wo-compose" id="comment-form">
+          <textarea id="comment-body" class="input" rows="2" placeholder="Write a message…" required></textarea>
+          <button type="submit" class="btn-primary">Send</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+<script src="{% static 'js/workorder_detail.js' %}" defer></script>
+{% endblock %}

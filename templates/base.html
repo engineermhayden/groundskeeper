@@ -1,0 +1,96 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{% block title %}Groundskeeper™{% endblock %}</title>
+  <meta name="description" content="Groundskeeper™, real-time, multi-tenant property management & maintenance operations platform." />
+
+  <!-- PWA -->
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}" />
+  <meta name="theme-color" content="#516838" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#2d3824" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Groundskeeper" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" href="{% static 'icons/groundhog.svg' %}" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="{% static 'icons/groundhog.svg' %}" />
+
+  <script src="{% static 'js/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}" />
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="header">
+    <nav class="container nav" aria-label="Primary">
+      <a href="/" class="brand" aria-label="Groundskeeper home">
+        <span class="brand-badge" aria-hidden="true">G</span>
+        <span>Groundskeeper™</span>
+      </a>
+      {% if user.is_authenticated and user.organization %}
+      <a href="/app/settings/" class="org-brand" aria-label="{{ user.organization.name }} settings">
+        {% if user.organization.logo %}
+        <img class="org-brand-logo" src="{{ user.organization.logo.url }}" alt="{{ user.organization.name }} logo" />
+        {% else %}
+        <span class="org-brand-name">{{ user.organization.name }}</span>
+        {% endif %}
+      </a>
+      {% endif %}
+      {% if user.is_authenticated %}
+      <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="primary-links">☰</button>
+      {% endif %}
+      <div class="nav-links" id="primary-links">
+        {% if user.is_authenticated %}<a href="/app/today/" class="btn-ghost">Today</a>{% endif %}
+        {% if nav_can.properties %}<a href="/app/properties/" class="btn-ghost">Properties</a>{% endif %}
+        {% if nav_can.work_orders %}<a href="/app/work-orders/" class="btn-ghost">Work Orders</a>{% endif %}
+        {% if nav_can.media %}<a href="/app/media/" class="btn-ghost">Media</a>{% endif %}
+        {% if nav_can.accounting %}<a href="/app/accounting/" class="btn-ghost">Accounting</a>{% endif %}
+        {% if nav_can.time %}<a href="/app/time/" class="btn-ghost">Time</a>{% endif %}
+        {% if user.is_authenticated %}<a href="/app/messages/" class="btn-ghost">Messages</a>{% endif %}
+        {% if nav_can.ai %}<a href="/app/ai/" class="btn-ghost">AI</a>{% endif %}
+        {% if nav_can.ai %}<a href="/app/ai-settings/" class="btn-ghost">AI&nbsp;Keys</a>{% endif %}
+        {% if user.is_authenticated and user.is_staff or user.is_superuser %}<a href="/app/admin/" class="btn-ghost">Dashboard</a>{% endif %}
+        {% if user.is_authenticated %}
+        <div class="nav-account">
+          <a href="/app/profile/" class="btn-ghost">My&nbsp;Profile</a>
+          {% if nav_can.team %}<a href="/app/team/" class="btn-ghost">Team</a>{% endif %}
+          <a href="/app/settings/" class="btn-ghost">Settings</a>
+          <button type="button" class="btn-ghost" id="pwa-install" onclick="gkInstallApp()" hidden>Install&nbsp;app</button>
+          <button type="button" class="btn-ghost nav-logout" id="nav-logout" onclick="gkLogout()">Log&nbsp;out</button>
+        </div>
+        {% endif %}
+      </div>
+      <div class="nav-actions">
+        {% if user.is_authenticated %}<span id="realtime-indicator" class="rt-indicator" role="status" aria-live="polite" title="Connecting to live updates…" data-grace="{{ REALTIME_OFFLINE_GRACE_SECONDS }}"><span class="rt-dot" aria-hidden="true"></span><span class="sr-only">Live updates: connecting</span></span>{% endif %}
+        {% if user.is_authenticated %}<span id="nav-notif" class="nav-notif"><button type="button" class="icon-btn" id="notif-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">◉<span id="notif-badge" class="notif-badge" hidden>0</span></button><div id="notif-panel" class="notif-panel" hidden></div></span>{% endif %}
+        {% if user.is_authenticated and user.is_superuser %}<a href="/admin/" class="btn-ghost">Admin</a>{% endif %}
+        <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle dark or light theme">◐</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© {% now "Y" %} Hayden-Fisher Technologies Inc., Groundskeeper™. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Rocket.Chat support widget (Step 16), degrades to a mailto launcher. -->
+  <div id="gk-support" data-rocketchat-url="{{ ROCKETCHAT_LIVECHAT_URL }}" data-support-email="{{ SUPPORT_EMAIL }}"></div>
+
+  <script src="{% static 'js/ui.js' %}" defer></script>
+  <script src="{% static 'js/pwa.js' %}" defer></script>
+  <script src="{% static 'js/support.js' %}" defer></script>
+  {% if user.is_authenticated %}<script src="{% static 'js/notifications.js' %}" defer></script>{% endif %}
+  <script src="{% static 'js/nav.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

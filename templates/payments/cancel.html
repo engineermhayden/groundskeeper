@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Checkout cancelled, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="container" style="max-width:36rem;margin:4rem auto;text-align:center;">
+  <h1>Checkout cancelled</h1>
+  <p style="opacity:.85;">
+    No charge was made. You can pick a plan whenever you're ready.
+  </p>
+  <p style="display:flex;gap:.75rem;justify-content:center;margin-top:1.5rem;">
+    <a class="btn-primary" href="/payments/">Back to plans</a>
+    <a class="btn-ghost" href="/">Go home</a>
+  </p>
+</section>
+{% endblock %}

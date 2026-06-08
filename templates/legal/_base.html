@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}, Groundskeeper™{% endblock %}
+{% block content %}
+<article class="legal">
+  <div class="container legal-inner">
+    <nav class="legal-tabs" aria-label="Legal documents">
+      {% for link in legal_links %}
+      <a href="{{ link.href }}"{% if link.href == request.path %} aria-current="page" class="is-active"{% endif %}>{{ link.label }}</a>
+      {% endfor %}
+    </nav>
+
+    <header class="legal-head">
+      <h1>{{ page_title }}</h1>
+      <p class="legal-meta">Last updated {{ last_updated }}</p>
+    </header>
+
+    <div class="legal-body">
+      {% block legal_body %}{% endblock %}
+    </div>
+
+    <footer class="legal-foot">
+      <p>Questions about this policy? Contact us at
+        <a href="mailto:{{ legal_email }}">{{ legal_email }}</a>.</p>
+    </footer>
+  </div>
+</article>
+{% endblock %}

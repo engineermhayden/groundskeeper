@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Team, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap team-wrap">
+  <header class="profile-head">
+    <h1>Team</h1>
+    <p class="muted">Add members to {{ user.organization.name|default:"your organization" }} and assign their role and profile details.</p>
+  </header>
+
+  <div class="team-grid">
+    <!-- Add member -->
+    <div class="card team-add">
+      <h3>Add a member</h3>
+      <p class="muted">
+        The new member can sign in right away with the temporary password you
+        set. Ask them to change it from their profile after their first sign-in.
+      </p>
+      <form id="team-add-form" novalidate>
+        <div class="field">
+          <label for="first_name">First name</label>
+          <input class="input" type="text" id="first_name" name="first_name"
+                 autocomplete="given-name" />
+        </div>
+        <div class="field">
+          <label for="last_name">Last name</label>
+          <input class="input" type="text" id="last_name" name="last_name"
+                 autocomplete="family-name" />
+        </div>
+        <div class="field">
+          <label for="email">Email <span class="req">*</span></label>
+          <input class="input" type="email" id="email" name="email"
+                 autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="phone">Phone</label>
+          <input class="input" type="tel" id="phone" name="phone"
+                 autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="title">Title</label>
+          <input class="input" type="text" id="title" name="title"
+                 autocomplete="organization-title" />
+        </div>
+        <div class="field">
+          <label for="role">Role <span class="req">*</span></label>
+          <select class="input" id="role" name="role" required>
+            <option value="">Loading roles…</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="password">Temporary password <span class="req">*</span></label>
+          <input class="input" type="password" id="password" name="password"
+                 autocomplete="new-password" required />
+        </div>
+        <p class="field err" id="team-add-error" role="alert"></p>
+        <button type="submit" class="btn-primary" id="team-add-save">Add member</button>
+      </form>
+    </div>
+
+    <!-- Member list -->
+    <div class="card team-list-card">
+      <h3>Members</h3>
+      <div id="team-list" class="team-list" aria-live="polite">
+        <p class="muted" id="team-list-empty">Loading members…</p>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/team.js' %}" defer></script>
+{% endblock %}

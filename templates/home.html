@@ -1,0 +1,317 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Groundskeeper™, Property Management & Maintenance Operations Platform</title>
+  <meta name="description" content="Groundskeeper™ is a real-time, multi-tenant property management and maintenance operations platform, work orders, unlimited media, time, mileage, accounting, and AI, all filed against the right property." />
+  <meta name="theme-color" content="#516838" />
+  <meta property="og:title" content="Groundskeeper™, Run every work order, unit, and dollar from one place." />
+  <meta property="og:description" content="Real-time, multi-tenant property management & maintenance operations for every role." />
+  <meta property="og:type" content="website" />
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}" />
+  <link rel="icon" href="{% static 'icons/groundhog.svg' %}" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="{% static 'icons/groundhog.svg' %}" />
+  <!-- Apply persisted theme before paint to avoid a flash of the wrong mode. -->
+  <script src="{% static 'js/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}" />
+</head>
+<body class="landing">
+  <a href="#main" class="skip-link">Skip to content</a>
+
+  <!-- ===================== Sticky header ===================== -->
+  <header class="lp-header" id="lp-header" data-scroll-header>
+    <div class="container lp-nav">
+      <a href="#top" class="brand" aria-label="Groundskeeper home">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" role="img" aria-label="Groundhog mascot">
+            <circle cx="16" cy="16" r="15" fill="#516838"/>
+            <ellipse cx="16" cy="20" rx="8" ry="9" fill="#8a6a4a"/>
+            <ellipse cx="16" cy="22" rx="4.6" ry="5.5" fill="#e7d3bd"/>
+            <circle cx="12.4" cy="16.5" r="1.5" fill="#2d2118"/>
+            <circle cx="19.6" cy="16.5" r="1.5" fill="#2d2118"/>
+            <ellipse cx="16" cy="20" rx="1.7" ry="1.3" fill="#2d2118"/>
+            <path d="M9 9 L11.5 13 L7.5 12.5 Z" fill="#8a6a4a"/>
+            <path d="M23 9 L20.5 13 L24.5 12.5 Z" fill="#8a6a4a"/>
+            <rect x="14.3" y="22.5" width="1.3" height="3.5" rx="0.6" fill="#fff"/>
+            <rect x="16.4" y="22.5" width="1.3" height="3.5" rx="0.6" fill="#fff"/>
+          </svg>
+        </span>
+        <span>Groundskeeper™</span>
+      </a>
+
+      <nav class="lp-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#value">Why Groundskeeper</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#reviews">Reviews</a>
+      </nav>
+
+      <div class="lp-actions">
+        <a href="/auth/login/" class="btn-ghost lp-signin">Sign in</a>
+        <a href="#pricing" class="btn-primary">Get started</a>
+        <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <span id="top"></span>
+
+    <!-- ===================== Hero ===================== -->
+    <section class="lp-hero" aria-labelledby="hero-title">
+      <div class="lp-hero-glow" aria-hidden="true"></div>
+      <div class="container lp-hero-grid">
+        <div class="lp-hero-copy reveal">
+          <span class="lp-eyebrow">A Hayden-Fisher Technologies product</span>
+          <h1 id="hero-title">Run every work order, unit, and dollar from one place.</h1>
+          <p class="lp-lede">
+            Groundskeeper™ is a real-time, multi-tenant property management and
+            maintenance operations platform. Work orders, messaging, unlimited
+            media, time, mileage, and accounting, automatically filed against
+            the right property number and the responsible employee.
+          </p>
+          <div class="lp-hero-cta">
+            <a href="#pricing" class="btn-primary btn-lg">Start free</a>
+            <a href="mailto:{{ sales_email }}?subject=Groundskeeper%20Enterprise%20inquiry" class="btn-ghost btn-lg">Contact sales</a>
+          </div>
+          <ul class="lp-hero-trust" aria-label="Highlights">
+            <li>✓ Unlimited photos &amp; video</li>
+            <li>✓ Real-time threads</li>
+            <li>✓ No credit card to start</li>
+          </ul>
+        </div>
+
+        <div class="lp-hero-art reveal" aria-hidden="true">
+          <div class="lp-mascot">
+            <svg viewBox="0 0 240 240" width="100%" height="100%" role="img" aria-label="Groundskeeper groundhog mascot">
+              <defs>
+                <radialGradient id="halo" cx="50%" cy="40%" r="60%">
+                  <stop offset="0%" stop-color="#aabf90" stop-opacity="0.55"/>
+                  <stop offset="100%" stop-color="#516838" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle cx="120" cy="120" r="116" fill="url(#halo)"/>
+              <ellipse cx="120" cy="210" rx="74" ry="14" fill="#000" opacity="0.08"/>
+              <!-- burrow mound -->
+              <ellipse cx="120" cy="206" rx="92" ry="26" fill="#6f5639"/>
+              <ellipse cx="120" cy="200" rx="70" ry="20" fill="#8a6a4a"/>
+              <!-- body -->
+              <ellipse cx="120" cy="150" rx="56" ry="62" fill="#8a6a4a"/>
+              <ellipse cx="120" cy="160" rx="34" ry="44" fill="#e7d3bd"/>
+              <!-- arms holding a clipboard -->
+              <rect x="92" y="150" width="56" height="44" rx="6" fill="#3c4f2a"/>
+              <rect x="99" y="158" width="42" height="6" rx="3" fill="#cbe0ad"/>
+              <rect x="99" y="170" width="42" height="6" rx="3" fill="#cbe0ad"/>
+              <rect x="99" y="182" width="26" height="6" rx="3" fill="#cbe0ad"/>
+              <!-- head -->
+              <circle cx="120" cy="92" r="50" fill="#8a6a4a"/>
+              <circle cx="120" cy="100" r="30" fill="#e7d3bd"/>
+              <!-- ears -->
+              <circle cx="84" cy="60" r="12" fill="#8a6a4a"/>
+              <circle cx="156" cy="60" r="12" fill="#8a6a4a"/>
+              <circle cx="84" cy="60" r="6" fill="#6f5639"/>
+              <circle cx="156" cy="60" r="6" fill="#6f5639"/>
+              <!-- eyes -->
+              <circle cx="105" cy="86" r="6.5" fill="#2d2118"/>
+              <circle cx="135" cy="86" r="6.5" fill="#2d2118"/>
+              <circle cx="107" cy="84" r="2" fill="#fff"/>
+              <circle cx="137" cy="84" r="2" fill="#fff"/>
+              <!-- nose + teeth -->
+              <ellipse cx="120" cy="102" rx="7" ry="5" fill="#2d2118"/>
+              <rect x="116.5" y="106" width="3" height="8" rx="1" fill="#fff"/>
+              <rect x="120.5" y="106" width="3" height="8" rx="1" fill="#fff"/>
+              <!-- hard hat -->
+              <path d="M82 70 a38 38 0 0 1 76 0 Z" fill="#516838"/>
+              <rect x="78" y="68" width="84" height="8" rx="4" fill="#3c4f2a"/>
+              <rect x="116" y="40" width="8" height="16" rx="4" fill="#3c4f2a"/>
+            </svg>
+          </div>
+          <div class="lp-float lp-float-a">🛠️ Work order #1042 approved</div>
+          <div class="lp-float lp-float-b">📷 12 photos uploaded</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Value proposition ===================== -->
+    <section id="value" class="lp-section" aria-labelledby="value-title">
+      <div class="container">
+        <div class="lp-section-head reveal">
+          <span class="lp-kicker">Why Groundskeeper</span>
+          <h2 id="value-title">One operating system for property maintenance.</h2>
+          <p>From the CFO to the vendor on site, everyone works from the same
+             live data, and the paper move-out file becomes a permanent,
+             searchable backup.</p>
+        </div>
+        <div class="lp-value-grid">
+          {% for pillar in value_pillars %}
+          <article class="lp-value-card reveal" style="--d:{{ forloop.counter0 }}">
+            <div class="lp-value-stat">{{ pillar.stat }}</div>
+            <h3>{{ pillar.label }}</h3>
+            <p>{{ pillar.body }}</p>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Feature highlights ===================== -->
+    <section id="features" class="lp-section lp-section-alt" aria-labelledby="features-title">
+      <div class="container">
+        <div class="lp-section-head reveal">
+          <span class="lp-kicker">Features</span>
+          <h2 id="features-title">Everything a property team needs, in real time.</h2>
+          <p>Built on Django REST Framework, Channels, and PostGIS, branded with
+             a groundhog who never loses a file.</p>
+        </div>
+        <div class="lp-feature-grid">
+          {% for f in feature_highlights %}
+          <article class="lp-feature-card reveal" style="--d:{{ forloop.counter0 }}">
+            <span class="lp-feature-icon" aria-hidden="true">{{ f.icon }}</span>
+            <h3>{{ f.title }}</h3>
+            <p>{{ f.body }}</p>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Pricing matrix ===================== -->
+    <section id="pricing" class="lp-section" aria-labelledby="pricing-title">
+      <div class="container">
+        <div class="lp-section-head reveal">
+          <span class="lp-kicker">Pricing</span>
+          <h2 id="pricing-title">Plans that scale from one unit to a full portfolio.</h2>
+          <p>Start free. Upgrade when you grow. Enterprise unlocks unlimited AI
+             with your own key.</p>
+        </div>
+
+        <div class="lp-pricing-grid">
+          {% for plan in plans %}
+          <article class="lp-price-card reveal{% if plan.featured %} lp-price-featured{% endif %}" style="--d:{{ forloop.counter0 }}">
+            {% if plan.featured %}<span class="lp-price-badge">Most popular</span>{% endif %}
+            <h3 class="lp-price-name">{{ plan.name }}</h3>
+            <div class="lp-price-amount">
+              {% if plan.is_enterprise %}
+                <span class="lp-price-custom">Custom</span>
+              {% elif plan.is_free %}
+                <span class="lp-price-num">$0</span><span class="lp-price-per">/mo</span>
+              {% else %}
+                <span class="lp-price-num">${{ plan.monthly_price }}</span><span class="lp-price-per">/mo</span>
+              {% endif %}
+            </div>
+            {% if plan.description %}<p class="lp-price-desc">{{ plan.description }}</p>{% endif %}
+
+            <ul class="lp-price-features">
+              {% for label, included in plan.features %}
+              <li class="{% if included %}is-yes{% else %}is-no{% endif %}">
+                <span aria-hidden="true">{% if included %}✓{% else %}✕{% endif %}</span>{{ label }}
+              </li>
+              {% endfor %}
+            </ul>
+
+            {% if plan.is_enterprise %}
+              <a class="btn-ghost lp-price-cta" href="mailto:{{ sales_email }}?subject=Groundskeeper%20Enterprise%20inquiry">Contact sales</a>
+            {% elif plan.is_free %}
+              <a class="btn-ghost lp-price-cta" href="/payments/checkout/?plan={{ plan.slug }}">Start free</a>
+            {% else %}
+              <a class="btn-primary lp-price-cta" href="/payments/checkout/?plan={{ plan.slug }}">Choose {{ plan.name }}</a>
+            {% endif %}
+          </article>
+          {% empty %}
+          <p class="lp-empty">Pricing is being configured. Please check back shortly.</p>
+          {% endfor %}
+        </div>
+        <p class="lp-pricing-note reveal">
+          All paid plans are billed securely via Stripe. Bring your own Gemini
+          key for a monthly discount. Prices in USD.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== Approved reviews ===================== -->
+    <section id="reviews" class="lp-section lp-section-alt" aria-labelledby="reviews-title">
+      <div class="container">
+        <div class="lp-section-head reveal">
+          <span class="lp-kicker">Reviews</span>
+          <h2 id="reviews-title">Trusted by property teams in the field.</h2>
+          <p>Real, approved feedback from the people running maintenance every day.</p>
+        </div>
+        <div class="lp-review-grid">
+          {% for r in reviews %}
+          <figure class="lp-review-card reveal" style="--d:{{ forloop.counter0 }}">
+            <div class="lp-stars" aria-label="{{ r.rating }} out of 5 stars">
+              {% for star in "12345"|make_list %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}
+            </div>
+            <blockquote>“{{ r.quote }}”</blockquote>
+            <figcaption class="lp-review-by">
+              <span class="lp-avatar" aria-hidden="true">{{ r.initials }}</span>
+              <span>
+                <strong>{{ r.name }}</strong>
+                <small>{{ r.title }}</small>
+              </span>
+            </figcaption>
+          </figure>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Final CTA ===================== -->
+    <section class="lp-cta-band" aria-labelledby="cta-title">
+      <div class="container reveal">
+        <h2 id="cta-title">Ready to never lose a file again?</h2>
+        <p>Bring your whole team onto Groundskeeper™ and run maintenance in real time.</p>
+        <div class="lp-hero-cta lp-cta-band-actions">
+          <a href="#pricing" class="btn-primary btn-lg">Get started free</a>
+          <a href="mailto:{{ sales_email }}?subject=Groundskeeper%20Enterprise%20inquiry" class="btn-ghost btn-lg lp-ghost-light">Talk to sales</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Footer ===================== -->
+  <footer class="lp-footer">
+    <div class="container lp-footer-grid">
+      <div class="lp-footer-brand">
+        <a href="#top" class="brand">
+          <span class="brand-badge" aria-hidden="true">G</span>
+          <span>Groundskeeper™</span>
+        </a>
+        <p>Real-time, multi-tenant property management &amp; maintenance
+           operations. A Hayden-Fisher Technologies Inc. product.</p>
+      </div>
+
+      <nav class="lp-footer-col" aria-label="Product">
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#reviews">Reviews</a>
+        <a href="/auth/login/">Sign in</a>
+      </nav>
+
+      <nav class="lp-footer-col" aria-label="Company">
+        <h4>Company</h4>
+        <a href="mailto:{{ sales_email }}">Contact sales</a>
+        <a href="mailto:support@groundskeeper.app">Support</a>
+        <a href="/healthz/">System status</a>
+      </nav>
+
+      <nav class="lp-footer-col" aria-label="Legal">
+        <h4>Legal</h4>
+        {% for link in legal_links %}
+        <a href="{{ link.href }}">{{ link.label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+    <div class="container lp-footer-bottom">
+      <p>© {% now "Y" %} Hayden-Fisher Technologies Inc., Groundskeeper™. All rights reserved.</p>
+      <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">◐</button>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/landing.js' %}" defer></script>
+  <script src="{% static 'js/pwa.js' %}" defer></script>
+</body>
+</html>

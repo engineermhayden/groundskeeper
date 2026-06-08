@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Billing coming soon, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="container" style="max-width:44rem;margin:3.5rem auto;">
+  <div style="text-align:center;margin-bottom:2rem;">
+    <span class="lp-kicker">Billing</span>
+    <h1 style="margin:.5rem 0;">Online payments are almost here.</h1>
+    <p style="opacity:.8;">
+      We're putting the finishing touches on secure Stripe checkout. Leave your
+      email{% if requested_plan %} for the <strong>{{ requested_plan|title }}</strong> plan{% endif %}
+      and we'll let you know the moment it goes live, and get you set up
+      personally if you'd like.
+    </p>
+  </div>
+
+  <form id="waitlist-form" class="card" style="padding:1.5rem;display:grid;gap:1rem;max-width:32rem;margin:0 auto;">
+    <label style="display:grid;gap:.35rem;">
+      <span>Email address</span>
+      <input type="email" name="email" required value="{{ prefill_email }}"
+             placeholder="you@company.com"
+             style="padding:.65rem .75rem;border-radius:.5rem;border:1px solid var(--border,#ccc);background:transparent;color:inherit;" />
+    </label>
+
+    <label style="display:grid;gap:.35rem;">
+      <span>Plan you're interested in</span>
+      <select name="requested_plan_slug"
+              style="padding:.65rem .75rem;border-radius:.5rem;border:1px solid var(--border,#ccc);background:transparent;color:inherit;">
+        <option value="">No preference</option>
+        {% for plan in plans %}
+        <option value="{{ plan.slug }}" {% if plan.slug == requested_plan %}selected{% endif %}>{{ plan.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label style="display:grid;gap:.35rem;">
+      <span>Anything we should know? <small style="opacity:.6;">(optional)</small></span>
+      <textarea name="note" rows="3"
+                style="padding:.65rem .75rem;border-radius:.5rem;border:1px solid var(--border,#ccc);background:transparent;color:inherit;"></textarea>
+    </label>
+
+    <button type="submit" class="btn-primary">Notify me</button>
+    <p id="waitlist-msg" role="status" aria-live="polite" style="margin:0;text-align:center;"></p>
+  </form>
+
+  <p style="text-align:center;margin-top:1.5rem;">
+    <a class="btn-ghost" href="/">← Back to home</a>
+  </p>
+</section>
+
+<script>
+(function () {
+  function getCookie(name) {
+    const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return m ? decodeURIComponent(m.pop()) : '';
+  }
+  const form = document.getElementById('waitlist-form');
+  const msg = document.getElementById('waitlist-msg');
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    msg.textContent = 'Submitting…';
+    const data = Object.fromEntries(new FormData(form).entries());
+    try {
+      const res = await fetch('/api/billing/waitlist/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify(data),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        form.reset();
+        msg.style.color = 'var(--accent, #516838)';
+        msg.textContent = body.detail || "You're on the list!";
+      } else {
+        msg.style.color = '#ef4444';
+        msg.textContent = (body.email && body.email[0]) || body.detail || 'Something went wrong.';
+      }
+    } catch (err) {
+      msg.style.color = '#ef4444';
+      msg.textContent = 'Network error, please try again.';
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Billing &amp; subscription, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="container" style="max-width:54rem;margin:3rem auto;">
+  <div style="margin-bottom:1.5rem;">
+    <span class="lp-kicker">Account</span>
+    <h1 style="margin:.4rem 0;">Billing &amp; subscription</h1>
+    {% if organization %}<p style="opacity:.75;margin:0;">{{ organization.name }}</p>{% endif %}
+  </div>
+
+  {% if not stripe_configured %}
+  <div class="card" style="padding:1rem 1.25rem;margin-bottom:1.5rem;border-left:4px solid #f59e0b;">
+    <strong>Online payments aren't live yet.</strong>
+    <p style="margin:.35rem 0 0;opacity:.8;">
+      You can still pick a plan and join the waitlist,
+      <a href="/payments/coming-soon/">let us know which plan you want</a>.
+    </p>
+  </div>
+  {% endif %}
+
+  <!-- Current subscription -->
+  <div class="card" style="padding:1.5rem;margin-bottom:1.5rem;">
+    <h2 style="margin-top:0;">Current plan</h2>
+    {% if subscription %}
+    <dl style="display:grid;grid-template-columns:max-content 1fr;gap:.5rem 1.5rem;margin:0;">
+      <dt style="opacity:.7;">Plan</dt>
+      <dd style="margin:0;text-transform:capitalize;">{{ current_plan_slug|default:"Free" }}</dd>
+
+      <dt style="opacity:.7;">Status</dt>
+      <dd style="margin:0;">
+        <span class="badge">{{ subscription.get_status_display }}</span>
+        {% if subscription.cancel_at_period_end %}
+          <span style="color:#f59e0b;"> · cancels at period end</span>
+        {% endif %}
+      </dd>
+
+      <dt style="opacity:.7;">Billing</dt>
+      <dd style="margin:0;text-transform:capitalize;">{{ subscription.get_billing_interval_display }}</dd>
+
+      {% if subscription.current_period_end %}
+      <dt style="opacity:.7;">Renews</dt>
+      <dd style="margin:0;">{{ subscription.current_period_end|date:"M j, Y" }}</dd>
+      {% endif %}
+
+      <dt style="opacity:.7;">BYO-key discount</dt>
+      <dd style="margin:0;">
+        {% if subscription.byok_discount_active %}
+          <span style="color:var(--accent,#516838);">Active ✓</span>
+        {% else %}
+          <span style="opacity:.7;">Not applied</span>
+        {% endif %}
+      </dd>
+    </dl>
+    {% else %}
+    <p style="opacity:.8;">You're on the <strong>Free</strong> plan.</p>
+    {% endif %}
+
+    {% if is_org_admin and stripe_configured and subscription.stripe_customer_id %}
+    <div style="margin-top:1.25rem;">
+      <a class="btn-primary" href="/payments/portal/">Manage billing &amp; payment methods</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Plan selector -->
+  <div class="card" style="padding:1.5rem;">
+    <h2 style="margin-top:0;">Available plans</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem;">
+      {% for plan in plans %}
+      <div style="border:1px solid var(--border,#ddd);border-radius:.75rem;padding:1rem;display:flex;flex-direction:column;gap:.5rem;{% if plan.slug == current_plan_slug %}outline:2px solid var(--accent,#516838);{% endif %}">
+        <h3 style="margin:0;">{{ plan.name }}</h3>
+        <p style="margin:0;font-size:1.4rem;font-weight:700;">
+          {% if plan.slug == "enterprise" %}Custom
+          {% elif plan.monthly_price_cents == 0 %}$0<span style="font-size:.8rem;font-weight:400;opacity:.6;">/mo</span>
+          {% else %}${{ plan.monthly_price_cents|floatformat:0 }}<span style="font-size:.8rem;font-weight:400;opacity:.6;"> cents/mo</span>{% endif %}
+        </p>
+        {% if plan.description %}<p style="margin:0;opacity:.75;font-size:.9rem;">{{ plan.description }}</p>{% endif %}
+
+        {% if plan.slug == current_plan_slug %}
+          <span class="btn-ghost" style="text-align:center;pointer-events:none;opacity:.7;">Current plan</span>
+        {% elif plan.slug == "enterprise" %}
+          <a class="btn-ghost" href="mailto:sales@groundskeeper.app?subject=Groundskeeper%20Enterprise">Contact sales</a>
+        {% elif plan.monthly_price_cents == 0 %}
+          <a class="btn-ghost" href="/payments/checkout/?plan={{ plan.slug }}">Choose Free</a>
+        {% else %}
+          {% if is_org_admin %}
+          <a class="btn-primary" href="/payments/checkout/?plan={{ plan.slug }}">Choose {{ plan.name }}</a>
+          {% else %}
+          <span class="btn-ghost" style="text-align:center;pointer-events:none;opacity:.6;">Admin only</span>
+          {% endif %}
+        {% endif %}
+      </div>
+      {% empty %}
+      <p>No plans are configured yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <p style="text-align:center;margin-top:1.5rem;">
+    <a class="btn-ghost" href="/">← Back to home</a>
+  </p>
+</section>
+{% endblock %}

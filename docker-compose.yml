@@ -1,0 +1,99 @@
+# ---------------------------------------------------------------------------
+# Groundskeeper™ (v2), base compose stack
+# Only `nginx` exposes a host port. db/redis/minio are NOT published.
+# Bind mounts only, no named volumes.
+# Use with an override:  docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# ---------------------------------------------------------------------------
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-groundskeeper}
+      POSTGRES_USER: ${POSTGRES_USER:-groundskeeper}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-groundskeeper}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-groundskeeper}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-groundskeeper}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-groundskeeper-secret}
+    volumes:
+      - ./data/minio:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "groundskeeper.asgi:application"]
+    environment:
+      CONTAINER_ROLE: web
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  celery:
+    build: .
+    restart: unless-stopped
+    command: ["celery", "-A", "groundskeeper", "worker", "-l", "info"]
+    environment:
+      CONTAINER_ROLE: celery
+    env_file:
+      - .env
+    depends_on:
+      - web
+      - redis
+
+  celery-beat:
+    build: .
+    restart: unless-stopped
+    command: ["celery", "-A", "groundskeeper", "beat", "-l", "info", "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler"]
+    environment:
+      CONTAINER_ROLE: beat
+    env_file:
+      - .env
+    depends_on:
+      - web
+      - redis
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./staticfiles:/srv/static:ro
+    ports:
+      - "${NGINX_PORT:-8080}:80"
+    depends_on:
+      - web

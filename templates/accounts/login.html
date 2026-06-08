@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Sign in, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="container auth-card" aria-labelledby="login-heading">
+  <h1 id="login-heading">Sign in</h1>
+  <p class="auth-sub">Welcome back. Sign in to your Groundskeeper™ workspace.</p>
+
+  <form id="login-form" data-next="{{ next }}" onsubmit="return submitLogin(event)" novalidate>
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" required autocomplete="username"
+           autocapitalize="off" spellcheck="false" />
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required
+           autocomplete="current-password" />
+
+    <button type="submit" class="btn-primary" id="login-submit">Sign in</button>
+  </form>
+
+  <p id="login-msg" class="auth-msg" role="alert" aria-live="assertive"></p>
+
+  <p class="auth-links">
+    New here? <a href="/#pricing">Create an account</a>
+  </p>
+
+  <script>
+    function getCookie(name) {
+      const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return m ? decodeURIComponent(m.pop()) : '';
+    }
+    async function submitLogin(e) {
+      e.preventDefault();
+      const msg = document.getElementById('login-msg');
+      const btn = document.getElementById('login-submit');
+      msg.textContent = '';
+      btn.disabled = true;
+      try {
+        const resp = await fetch('/api/auth/login/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken'),
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            email: document.getElementById('email').value.trim(),
+            password: document.getElementById('password').value,
+          }),
+        });
+        if (resp.ok) {
+          const next = document.getElementById('login-form').dataset.next || '/app/today/';
+          window.location.assign(next);
+          return false;
+        }
+        const data = await resp.json().catch(() => ({}));
+        const err = (data.non_field_errors && data.non_field_errors[0])
+          || data.detail
+          || (data.email && data.email[0])
+          || (data.password && data.password[0])
+          || 'Invalid email or password.';
+        msg.textContent = err;
+      } catch (_err) {
+        msg.textContent = 'Something went wrong. Please try again.';
+      } finally {
+        btn.disabled = false;
+      }
+      return false;
+    }
+  </script>
+</section>
+{% endblock %}

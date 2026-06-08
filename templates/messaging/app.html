@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Messages, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap msg-wrap" id="msg-app" data-can-broadcast="{{ can_broadcast|yesno:'1,0' }}">
+  <div class="msg-layout">
+    <!-- Conversation list -->
+    <aside class="msg-sidebar">
+      <div class="msg-sidebar-head">
+        <h1>Messages</h1>
+        <button type="button" class="btn-primary btn-xs" id="btn-new-convo">＋ New</button>
+      </div>
+      <input type="search" class="input msg-search" id="convo-search" placeholder="Search conversations…" />
+      <div class="msg-filters">
+        <button type="button" class="chip-filter active" data-scope="">All</button>
+        <button type="button" class="chip-filter" data-scope="direct">Direct</button>
+        <button type="button" class="chip-filter" data-scope="work_order">Work&nbsp;orders</button>
+        <button type="button" class="chip-filter" data-scope="property">Properties</button>
+        <button type="button" class="chip-filter" data-scope="broadcast">Announcements</button>
+      </div>
+      <div id="convo-loading" class="state-panel sm"><div class="spinner"></div></div>
+      <div id="convo-empty" class="state-panel sm" hidden><p>No conversations yet.</p></div>
+      <ul id="convo-list" class="convo-list"></ul>
+    </aside>
+
+    <!-- Active conversation -->
+    <div class="msg-main">
+      <div id="msg-placeholder" class="msg-placeholder state-panel">
+        <p>Select a conversation, or start a new one.</p>
+      </div>
+
+      <div id="msg-thread" class="msg-thread" hidden>
+        <header class="msg-thread-head">
+          <div>
+            <h2 id="thread-title"></h2>
+            <p class="muted" id="thread-sub"></p>
+          </div>
+          <div class="msg-thread-actions">
+            <span id="thread-presence" class="wo-presence" title="Online now"></span>
+            <button type="button" class="icon-btn" id="btn-mute" title="Mute">🔔</button>
+            <button type="button" class="icon-btn" id="btn-add-participant" title="Add participant" hidden>＋</button>
+            <span id="thread-conn" class="conn-dot" title="Realtime status"></span>
+          </div>
+        </header>
+
+        <div id="msg-messages" class="msg-messages"></div>
+
+        <div id="msg-typing" class="msg-typing"></div>
+
+        <form id="msg-form" class="msg-compose">
+          <div id="msg-reply-banner" class="msg-reply-banner" hidden>
+            <span id="msg-reply-text"></span>
+            <button type="button" class="icon-btn" id="msg-reply-cancel" aria-label="Cancel reply">✕</button>
+          </div>
+          <div class="msg-compose-row">
+            <textarea id="msg-input" class="input" rows="1" placeholder="Write a message… use @ to mention" disabled></textarea>
+            <button type="submit" class="btn-primary" id="msg-send" disabled>Send</button>
+          </div>
+          <p class="msg-hint">Press Enter to send · Shift+Enter for a new line</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- New conversation modal -->
+  <div class="modal-backdrop" id="convo-modal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>New conversation</h3>
+        <button type="button" class="icon-btn" id="convo-modal-close" aria-label="Close">✕</button>
+      </div>
+      <form id="convo-form" class="modal-body">
+        <label>Type
+          <select class="input" id="convo-scope">
+            <option value="direct">Direct message</option>
+            <option value="work_order">Work order</option>
+            <option value="property">Property</option>
+            <option value="unit">Unit</option>
+            <option value="broadcast" id="opt-broadcast" hidden>Announcement (broadcast)</option>
+          </select>
+        </label>
+        <label>Title (optional)
+          <input type="text" class="input" id="convo-title" maxlength="200" />
+        </label>
+        <label id="convo-participants-wrap">Participants
+          <select class="input" id="convo-participants" multiple size="6"></select>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="convo-cancel">Cancel</button>
+          <button type="submit" class="btn-primary">Create</button>
+        </div>
+        <p class="form-error" id="convo-form-error" hidden></p>
+      </form>
+    </div>
+  </div>
+
+  <div id="toasts" class="toast-stack"></div>
+</section>
+<script src="{% static 'js/messaging.js' %}" defer></script>
+{% endblock %}

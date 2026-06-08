@@ -1,0 +1,56 @@
+{% extends "legal/_base.html" %}
+{% block legal_body %}
+<p>This Acceptable Use Policy (&ldquo;AUP&rdquo;) describes prohibited uses of
+   {{ product_name }} (the &ldquo;Service&rdquo;) provided by {{ company_name }}. It
+   supplements our <a href="/legal/terms/">Terms of Service</a>. By using the Service you
+   agree to follow this AUP, and to ensure your organization&rsquo;s members do as well.</p>
+
+<h2>1. Prohibited Activities</h2>
+<p>You may not use the Service to:</p>
+<ul>
+  <li>Violate any applicable law, regulation, or third-party right.</li>
+  <li>Upload or distribute malware, ransomware, or other harmful code.</li>
+  <li>Gain unauthorized access to systems, accounts, or data, including other tenants&rsquo;
+      data, or attempt to bypass authentication or tenant isolation.</li>
+  <li>Probe, scan, or test the vulnerability of the Service without our written
+      authorization, or interfere with its normal operation.</li>
+  <li>Send spam, phishing, or other unsolicited or deceptive communications through
+      messaging or notification features.</li>
+  <li>Upload content that is unlawful, defamatory, harassing, abusive, or that infringes
+      intellectual property or privacy rights.</li>
+  <li>Misrepresent your identity, role, or affiliation, or impersonate any person or
+      organization.</li>
+</ul>
+
+<h2>2. Data &amp; Privacy Responsibilities</h2>
+<p>You are responsible for having the rights and any required consents to upload content,
+   including photos, video, location data, and records that may contain personal
+   information about tenants, employees, or vendors. Use location, time, and mileage
+   features only for legitimate, disclosed business purposes.</p>
+
+<h2>3. Resource &amp; Quota Limits</h2>
+<p>Do not abuse Service resources. This includes excessive automated requests, attempts to
+   circumvent plan limits or AI request quotas, or use that degrades performance or
+   availability for others.</p>
+
+<h2>4. Automated Access &amp; Integrations</h2>
+<p>Programmatic access must respect rate limits and authentication requirements. Do not
+   scrape, mirror, or resell the Service or its data except as expressly permitted.</p>
+
+<h2>5. AI Features</h2>
+<p>Do not use AI features to generate unlawful content, to attempt to extract another
+   tenant&rsquo;s data, or in any way that violates your AI provider&rsquo;s terms.</p>
+
+<h2>6. Reporting Abuse</h2>
+<p>To report a violation of this AUP, contact
+   <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+
+<h2>7. Enforcement</h2>
+<p>We may investigate suspected violations and may suspend or terminate access, remove
+   content, or take other action we deem appropriate, with or without notice, to protect
+   the Service and its users.</p>
+
+<h2>8. Changes to This Policy</h2>
+<p>We may update this AUP from time to time. We will revise the &ldquo;Last updated&rdquo;
+   date above. Continued use after changes take effect constitutes acceptance.</p>
+{% endblock %}

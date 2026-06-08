@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Today, Groundskeeper™{% endblock %}
+{% block content %}
+<section class="app-wrap">
+  <div id="today" aria-busy="true">
+    <div class="state-panel"><div class="spinner" role="status" aria-label="Loading your dashboard"></div></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/today.js' %}" defer></script>
+{% endblock %}
