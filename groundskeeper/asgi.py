@@ -1,14 +1,16 @@
 """ASGI entrypoint, HTTP + WebSocket (Channels) routing."""
-import os
+from groundskeeper.config import configure
 
 from django.core.asgi import get_asgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "groundskeeper.settings.dev")
+configure()
 
 # Initialise Django ASGI application early to populate the app registry
 # before importing consumers that may touch ORM models at import time.
 django_asgi_app = get_asgi_application()
 
+from groundskeeper.body_limit import limit_body
+from core.scheduler import lifespan
 from channels.auth import AuthMiddlewareStack  # noqa: E402
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa: E402
@@ -28,7 +30,8 @@ websocket_urlpatterns: list = [
 
 application = ProtocolTypeRouter(
     {
-        "http": django_asgi_app,
+        "lifespan": lifespan,
+        "http": limit_body(django_asgi_app),
         "websocket": AllowedHostsOriginValidator(
             AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
         ),

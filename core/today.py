@@ -186,7 +186,6 @@ class TodayDashboardView(APIView):
             ("log-time", "Clock in / mileage", "/app/time/", "📍"),
             ("view-accounting", "Add expense", "/app/accounting/", "🧾"),
             (None, "Open messages", "/app/messages/", "💬"),
-            ("use-ai", "Ask the AI assistant", "/app/ai/", "🤖"),
         ]
         for perm, label, href, icon in action_map:
             if perm is None or _has(user, perm):

@@ -11,13 +11,13 @@ Provisions:
 Re-running never duplicates rows or resets existing data; it only fills in any
 missing linkage (organization, role, membership, confirmation state).
 
-Invoked by ``entrypoint.sh`` on every container boot, after
+Invoked by workstation setup, after
 ``seed_reference_data`` (which creates the roles this command references).
 """
 from __future__ import annotations
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -28,7 +28,7 @@ from reference.models import Role
 DEMO_USERS = [
     (
         "manager@costello.test",
-        "changeme-manager",
+        settings.DEMO_MANAGER_PASSWORD,
         "Dana",
         "Reyes",
         "Property Manager",
@@ -36,7 +36,7 @@ DEMO_USERS = [
     ),
     (
         "tech@costello.test",
-        "changeme-tech",
+        settings.DEMO_TECH_PASSWORD,
         "Marcus",
         "Bell",
         "Maintenance Technician",
@@ -74,6 +74,8 @@ class Command(BaseCommand):
 
         admin = User.objects.filter(email__iexact=email).first()
         if admin is None:
+            if not password:
+                raise CommandError("Run native setup to initialize the admin password.")
             admin = User.objects.create_superuser(
                 email=email,
                 password=password,
@@ -106,6 +108,8 @@ class Command(BaseCommand):
             role = Role.objects.filter(slug=role_slug).first()
             user = User.objects.filter(email__iexact=email).first()
             if user is None:
+                if not password:
+                    raise CommandError("Run native setup to initialize demo passwords.")
                 user = User.objects.create_user(
                     email=email,
                     password=password,

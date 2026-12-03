@@ -1,47 +1,11 @@
-# ---------------------------------------------------------------------------
-# Groundskeeper™ (v2), Python dependencies
-# ---------------------------------------------------------------------------
-Django>=5.0,<5.2
-djangorestframework>=3.15
-django-cors-headers>=4.3
-django-filter>=24.2
-
-# Realtime (ASGI / WebSockets)
-channels>=4.0
-channels-redis>=4.2
-daphne>=4.1
-
-# Database (PostgreSQL + PostGIS / GeoDjango)
-# NOTE: GDAL/GEOS/PROJ are provided by the system libs installed in the
-# Dockerfile (gdal-bin, libgdal-dev, libgeos-dev, libproj-dev); GeoDjango
-# loads them via ctypes, so no pip GDAL package is required.
-psycopg2-binary>=2.9
-
-# Background tasks
-celery[redis]>=5.4
-django-celery-beat>=2.6
-redis>=5.0
-
-# Storage (S3 / MinIO)
-boto3>=1.34
-django-storages>=1.14
-Pillow>=10.3
-
-# Payments
-stripe>=9.0
-
-# AI
-google-generativeai>=0.7
-
-# Messaging / SMS
-twilio>=9.0
-
-# Security / crypto
-cryptography>=42.0
-
-# Static & WSGI serving
-whitenoise>=6.6
-gunicorn>=22.0
-
-# Config
-django-environ>=0.11
+Django==5.1.3
+djangorestframework==3.15.2
+django-filter==24.3
+django-cors-headers==4.3.1
+channels==4.2.0
+uvicorn==0.35.0
+websockets==15.0.1
+psycopg2-binary==2.9.11
+Pillow==11.3.0
+whitenoise==6.12.0
+python-dotenv==1.0.1

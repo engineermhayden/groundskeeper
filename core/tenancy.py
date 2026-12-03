@@ -29,7 +29,7 @@ def clear_current_organization() -> None:
 
 @contextmanager
 def scope_to_organization(organization):
-    """Temporarily bind the current tenant (useful in Celery tasks / tests)."""
+    """Temporarily bind the current tenant (useful in scheduled jobs / tests)."""
     previous = get_current_organization()
     set_current_organization(organization)
     try:

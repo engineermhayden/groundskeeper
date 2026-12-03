@@ -6,12 +6,9 @@ Covers, with automated assertions that must pass before sign-off:
 * **Tenant isolation**, cross-organization reads/writes/deletes/restores all
   fail (OWASP A01: Broken Access Control). One tenant can never see or mutate
   another tenant's data.
-* **RBAC feature-gating**, read-only roles cannot write; AI/accounting/etc.
+* **RBAC feature-gating**, read-only roles cannot write; accounting
   permission slugs are enforced (OWASP A01).
 * **AuthN gates**, anonymous and unconfirmed/inactive accounts are rejected.
-* **BYOK + Enterprise key enforcement**, Enterprise AI stays disabled with no
-  org key (no platform fallback); BYO keys flip access + discount intent.
-* **AI quota cap**, the per-plan daily cap returns HTTP 429 at the limit.
 * **Soft-delete / undo**, destroy hides the row, trash lists it, restore brings
   it back; cross-tenant restore is refused.
 * **OWASP hardening**, prod security headers, password validators, ORM-based
@@ -143,31 +140,12 @@ class TestRBACFeatureGating:
         )
         assert resp.status_code == 201
 
-    def test_role_without_ai_permission_blocked(self, make_org, make_user, api):
-        """A role lacking ``use-ai`` is forbidden from the AI proxy endpoints."""
-        from reference.models import Role
-
-        org = make_org("Gate", "pro")
-        # Build a stripped role with no permissions at all.
-        bare = Role.objects.create(slug="bare-role", name="Bare", is_system=False)
-        user = make_user(org, "owner", email="bare@x.test")
-        user.role = bare
-        user.save(update_fields=["role"])
-
-        _login(api, user)
-        # The quota endpoint is informational (IsActiveOrgMember only), but the
-        # proxy endpoints require the ``use-ai`` permission and must 403.
-        resp = api.post("/api/ai/assist/", {"prompt": "hi"}, format="json")
-        assert resp.status_code == 403
-
-
 # ===========================================================================
 # AuthN gates (OWASP A07, Identification & Authentication Failures)
 # ===========================================================================
 class TestAuthenticationGates:
     def test_anonymous_blocked_from_api(self, api):
         assert api.get("/api/properties/").status_code in (401, 403)
-        assert api.get("/api/ai/quota/").status_code in (401, 403)
         assert api.get("/api/monitoring/summary/").status_code in (401, 403)
 
     def test_unconfirmed_user_blocked(self, make_org, make_user, api):
@@ -209,172 +187,6 @@ class TestAdminGating:
         if resp.status_code == 200:
             emails = " ".join(str(resp.json()))
             assert "monb-user@x.test" not in emails
-
-
-# ===========================================================================
-# Enterprise key enforcement + BYOK (Step 13 policy)
-# ===========================================================================
-class TestAIKeyEnforcement:
-    def _valid_org_key(self, org, raw="test-secret-key-1234"):
-        from ai.models import AIKey
-
-        key = AIKey(
-            organization=org,
-            user=None,
-            scope=AIKey.Scope.ORGANIZATION,
-            label="Org key",
-        )
-        key.set_key(raw)
-        key.mark_valid()
-        key.save()
-        return key
-
-    def test_enterprise_disabled_without_org_key(self, make_org, make_user, settings):
-        settings.GEMINI_API_KEY = "platform-key-should-not-be-used"
-        org = make_org("Ent", "enterprise")
-        user = make_user(org, "owner", email="ent@x.test")
-
-        from ai import enforcement
-
-        access = enforcement.ai_access(user)
-        assert access.enabled is False
-        assert access.requires_org_key is True
-        # No platform fallback for Enterprise.
-        assert access.resolved_key is None
-
-    def test_enterprise_enabled_with_valid_org_key(self, make_org, make_user, settings):
-        settings.GEMINI_API_KEY = ""
-        org = make_org("Ent", "enterprise")
-        user = make_user(org, "owner", email="ent2@x.test")
-        self._valid_org_key(org)
-
-        from ai import enforcement
-
-        access = enforcement.ai_access(user)
-        assert access.enabled is True
-        assert access.key_source == enforcement.SOURCE_ORG_BYOK
-
-    def test_non_enterprise_uses_platform_when_no_byok(self, make_org, make_user, settings):
-        settings.GEMINI_API_KEY = "platform-key"
-        org = make_org("Pro", "pro")
-        user = make_user(org, "owner", email="pro@x.test")
-
-        from ai import enforcement
-
-        access = enforcement.ai_access(user)
-        assert access.enabled is True
-        assert access.key_source == enforcement.SOURCE_PLATFORM
-
-    def test_byok_present_changes_access_and_discount_intent(
-        self, make_org, make_user, settings
-    ):
-        settings.GEMINI_API_KEY = ""
-        org = make_org("Pro", "pro")
-        user = make_user(org, "owner", email="pro2@x.test")
-
-        from ai import enforcement
-
-        # No key, no platform key → disabled.
-        assert enforcement.ai_access(user).enabled is False
-        assert enforcement.organization_has_valid_byok(org) is False
-
-        self._valid_org_key(org)
-        assert enforcement.organization_has_valid_byok(org) is True
-        access = enforcement.ai_access(user)
-        assert access.enabled is True
-        assert access.uses_byok is True
-        # Discount recompute reflects BYOK presence (no-op Stripe, local intent).
-        assert enforcement.recompute_byok_discount(org) is True
-
-
-# ===========================================================================
-# AI quota cap, HTTP 429 at the limit (Step 14)
-# ===========================================================================
-class TestAIQuotaCap:
-    def _fill_quota(self, org, user, n):
-        from ai.models import AIResponse
-
-        for _ in range(n):
-            AIResponse.objects.create(
-                organization=org,
-                user=user,
-                feature=AIResponse.Feature.ASSISTANT,
-                status=AIResponse.Status.OK,
-                prompt="x",
-            )
-
-    def test_quota_status_reports_cap(self, make_org, make_user):
-        org = make_org("Quota", "pro")
-        from ai import quota
-
-        status = quota.get_quota_status(org)
-        assert status.limit == 25  # Pro = 25/day (from seeded Plan)
-        assert status.unlimited is False
-
-    def test_free_tier_has_no_ai(self, make_org):
-        org = make_org("Free", "free")
-        from ai import quota
-
-        assert quota.daily_quota_for(org) == 0
-
-    def test_enterprise_unlimited(self, make_org):
-        org = make_org("Ent", "enterprise")
-        from ai import quota
-
-        assert quota.daily_quota_for(org) is None
-
-    def test_assist_returns_429_at_cap(self, make_org, make_user, api, settings, monkeypatch):
-        settings.GEMINI_API_KEY = "platform-key"  # enable access for a Pro tenant
-        org = make_org("Quota", "pro")
-        user = make_user(org, "owner", email="quota@x.test")
-
-        # The provider must NEVER be reached once the cap is hit, guard against
-        # any accidental network call by making generate() raise immediately.
-        from ai import gemini
-
-        def _no_call(*a, **k):  # pragma: no cover - must not be invoked
-            raise AssertionError("Gemini was called despite quota being exhausted")
-
-        monkeypatch.setattr(gemini, "generate", _no_call)
-
-        from ai import quota
-
-        cap = quota.daily_quota_for(org)
-        assert cap == 25
-        self._fill_quota(org, user, cap)  # exactly at the cap
-
-        _login(api, user)
-        resp = api.post("/api/ai/assist/", {"prompt": "hello"}, format="json")
-        assert resp.status_code == 429
-        body = resp.json()
-        assert body.get("code") == "quota_exceeded"
-
-    def test_under_cap_passes_quota_gate(self, make_org, make_user, api, settings, monkeypatch):
-        """Below the cap, the request passes the quota gate and reaches the proxy."""
-        settings.GEMINI_API_KEY = "platform-key"
-        org = make_org("Quota", "pro")
-        user = make_user(org, "owner", email="quota2@x.test")
-
-        # Stub the provider so no real network call is made; raise GeminiError to
-        # exercise the zero-fallback path. The point is only that it is NOT 429.
-        from ai import gemini
-
-        calls = {"n": 0}
-
-        def _boom(*a, **k):
-            calls["n"] += 1
-            raise gemini.GeminiError("stubbed provider failure")
-
-        monkeypatch.setattr(gemini, "generate", _boom)
-
-        from ai import quota
-
-        self._fill_quota(org, user, quota.daily_quota_for(org) - 1)
-
-        _login(api, user)
-        resp = api.post("/api/ai/assist/", {"prompt": "hello"}, format="json")
-        assert resp.status_code != 429
-        assert calls["n"] == 1  # quota gate passed → provider was actually invoked
 
 
 # ===========================================================================
@@ -452,22 +264,3 @@ class TestOWASPHardening:
         from properties.models import Property
 
         assert Property.all_objects.filter(organization=org).exists()
-
-    def test_raw_key_never_serialized(self, make_org, make_user, api):
-        from ai.models import AIKey
-
-        org = make_org("Key", "pro")
-        owner = make_user(org, "owner", email="key@x.test")
-        key = AIKey(
-            organization=org, user=owner, scope=AIKey.Scope.USER, label="mine"
-        )
-        key.set_key("super-secret-raw-value")
-        key.mark_valid()
-        key.save()
-
-        _login(api, owner)
-        resp = api.get("/api/ai-keys/")
-        assert resp.status_code == 200
-        blob = str(resp.json())
-        assert "super-secret-raw-value" not in blob
-        assert "••••" in blob

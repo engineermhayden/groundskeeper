@@ -7,7 +7,7 @@ it (Step 7+). Every model here is tenant-owned and soft-deletable.
 
 Hierarchy::
 
-    Property (PostGIS location + unique property_number)
+    Property (WGS84 location + unique property_number)
       └── Unit
             ├── Appliance
             └── Tenancy
@@ -17,7 +17,6 @@ equipment) by leaving ``unit`` null.
 """
 from __future__ import annotations
 
-from django.contrib.gis.db import models as gis_models
 from django.db import models
 
 from core.models import TenantScopedModel
@@ -57,8 +56,8 @@ class Property(TenantScopedModel):
     postal_code = models.CharField(max_length=20, blank=True)
     country = models.CharField(max_length=2, default="US")
 
-    # PostGIS geocoded location (lng/lat point).
-    location = gis_models.PointField(geography=True, null=True, blank=True)
+    # WGS84 geocoded location (lng/lat point).
+    location = models.JSONField(null=True, blank=True)
 
     year_built = models.PositiveIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
@@ -79,11 +78,11 @@ class Property(TenantScopedModel):
 
     @property
     def latitude(self):
-        return self.location.y if self.location else None
+        return self.location[1] if self.location else None
 
     @property
     def longitude(self):
-        return self.location.x if self.location else None
+        return self.location[0] if self.location else None
 
     @property
     def unit_count(self) -> int:

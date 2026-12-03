@@ -2,7 +2,7 @@
 
 The page is a thin Tailwind shell; all data flows through the DRF
 `/api/media/` endpoints via vanilla JS (`static/js/media.js`), which handles
-presigned multipart uploads, camera capture, and soft-delete/restore.
+local file uploads, camera capture, and soft-delete/restore.
 """
 from __future__ import annotations
 

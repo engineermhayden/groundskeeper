@@ -2,12 +2,12 @@
   "name": "groundskeeper-tailwind",
   "version": "1.0.0",
   "private": true,
-  "description": "Tailwind CSS CLI build for Groundskeeper™ (no CDN).",
+  "description": "Tailwind CSS CLI build for Groundskeeper\u2122 (no CDN).",
   "scripts": {
     "build": "tailwindcss -i ./src/input.css -o ../static/css/app.css --minify",
     "watch": "tailwindcss -i ./src/input.css -o ../static/css/app.css --watch"
   },
   "devDependencies": {
-    "tailwindcss": "^3.4.0"
+    "tailwindcss": "3.4.19"
   }
 }

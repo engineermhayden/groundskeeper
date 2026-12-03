@@ -9,7 +9,6 @@ from .ui_access import NAV_PERMISSIONS
 def ui_settings(request):
     """Expose PWA / support-widget configuration to every template."""
     return {
-        "ROCKETCHAT_LIVECHAT_URL": getattr(settings, "ROCKETCHAT_LIVECHAT_URL", ""),
         "SUPPORT_EMAIL": getattr(settings, "SUPPORT_EMAIL", "support@groundskeeper.app"),
         "REALTIME_OFFLINE_GRACE_SECONDS": getattr(
             settings, "REALTIME_OFFLINE_GRACE_SECONDS", 10

@@ -57,7 +57,6 @@ open the links.
 | **Accounting** | Invoices, bills, reimbursements |
 | **Time** | Clock in/out, mileage, reimbursements |
 | **Messages** | Team chat and notifications |
-| **AI** | The Groundskeeper assistant |
 
 The **◉** bell shows your notifications.
 
@@ -118,15 +117,8 @@ reimbursements**. Open any item to view details and its current state.
 
 ---
 
-## 11. AI assistant
 
-- Open **AI** to ask questions and get help with your work.
-- If your organization enables voice, use the microphone button to talk.
-- Access requires permission from your administrator.
-
----
-
-## 12. Install the app (PWA)
+## 11. Install the app (PWA)
 
 Groundskeeper™ can be installed like a native app:
 
@@ -136,26 +128,24 @@ Groundskeeper™ can be installed like a native app:
 
 ---
 
-## 13. Working offline
+## 12. Working offline
 
 - If you lose connection, an **offline banner** appears at the bottom of the
   screen.
-- Pages you've already opened stay viewable; if you go somewhere new, a tidy
-  **offline page** lets you retry.
+- When the local server is stopped, the **offline page** lets you retry.
 - When you're back online, the banner disappears and things sync up, just
   reload if needed.
 
 ---
 
-## 14. Getting help
+## 13. Getting help
 
-- Use the **support button** (bottom-right) to start a live chat or email
-  support, depending on how your organization set it up.
+- Use the **support button** (bottom-right) to open an email to support.
 - Still stuck? Contact your organization administrator.
 
 ---
 
-## 15. Accessibility tips
+## 14. Accessibility tips
 
 - The whole app works with a **keyboard**: press **Tab** to move, **Enter** to
   activate, and use the **Skip to main content** link that appears first.

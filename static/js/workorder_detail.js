@@ -130,7 +130,7 @@
       grid.innerHTML = items.map((m) => `
         <figure class="wo-media-item">
           <span class="wo-media-phase phase-${esc(m.phase)}">${esc(m.phase)}</span>
-          ${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.url)}" alt="${esc(m.caption || m.phase)}" loading="lazy" onerror="this.replaceWith(document.createTextNode('🔗 ' + (this.alt||'media')))" /></a>` : ""}
+          ${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.url)}" alt="${esc(m.caption || m.phase)}" loading="lazy" onerror="this.replaceWith(document.createTextNode('🔗 ' + (this.alt||'media')))" /></a>` : "External media is unavailable offline."}
           ${m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : ""}
         </figure>`).join("");
     }).catch(() => {});
@@ -277,16 +277,18 @@
     };
     $("#media-form").onsubmit = async (e) => {
       e.preventDefault();
-      const payload = {
-        work_order: Number(WO_ID),
-        phase: $("#media-phase").value,
-        external_url: $("#media-url").value.trim(),
-        caption: $("#media-caption").value.trim(),
-      };
-      if (!payload.external_url) { toast("Provide a media URL.", "error"); return; }
+      const form = new FormData();
+      const file = $("#media-file").files[0];
+      const url = $("#media-url").value.trim();
+      if (!file && !url) { toast("Choose a file or enter a URL.", "error"); return; }
+      if (file) form.append("file", file);
+      if (url) form.append("external_url", url);
+      form.append("work_order", WO_ID);
+      form.append("phase", $("#media-phase").value);
+      form.append("caption", $("#media-caption").value);
       try {
-        await api("/api/work-order-media/", { method: "POST", headers: csrfHeaders(), body: JSON.stringify(payload) });
-        $("#media-url").value = ""; $("#media-caption").value = "";
+        await api("/api/work-order-media/", { method: "POST", headers: { "X-CSRFToken": getCookie("csrftoken") }, body: form });
+        e.target.reset();
         renderMedia();
         toast("Media added", "ok");
       } catch (err) { toast(err.message || "Upload failed.", "error"); }

@@ -34,7 +34,7 @@
       {% if user.is_authenticated and user.organization %}
       <a href="/app/settings/" class="org-brand" aria-label="{{ user.organization.name }} settings">
         {% if user.organization.logo %}
-        <img class="org-brand-logo" src="{{ user.organization.logo.url }}" alt="{{ user.organization.name }} logo" />
+        <img class="org-brand-logo" src="/api/auth/organization/logo/" alt="{{ user.organization.name }} logo" />
         {% else %}
         <span class="org-brand-name">{{ user.organization.name }}</span>
         {% endif %}
@@ -51,8 +51,6 @@
         {% if nav_can.accounting %}<a href="/app/accounting/" class="btn-ghost">Accounting</a>{% endif %}
         {% if nav_can.time %}<a href="/app/time/" class="btn-ghost">Time</a>{% endif %}
         {% if user.is_authenticated %}<a href="/app/messages/" class="btn-ghost">Messages</a>{% endif %}
-        {% if nav_can.ai %}<a href="/app/ai/" class="btn-ghost">AI</a>{% endif %}
-        {% if nav_can.ai %}<a href="/app/ai-settings/" class="btn-ghost">AI&nbsp;Keys</a>{% endif %}
         {% if user.is_authenticated and user.is_staff or user.is_superuser %}<a href="/app/admin/" class="btn-ghost">Dashboard</a>{% endif %}
         {% if user.is_authenticated %}
         <div class="nav-account">
@@ -83,8 +81,8 @@
     </div>
   </footer>
 
-  <!-- Rocket.Chat support widget (Step 16), degrades to a mailto launcher. -->
-  <div id="gk-support" data-rocketchat-url="{{ ROCKETCHAT_LIVECHAT_URL }}" data-support-email="{{ SUPPORT_EMAIL }}"></div>
+  <!-- Contact support by email. -->
+  <div id="gk-support" data-support-email="{{ SUPPORT_EMAIL }}"></div>
 
   <script src="{% static 'js/ui.js' %}" defer></script>
   <script src="{% static 'js/pwa.js' %}" defer></script>

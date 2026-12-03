@@ -1,19 +1,13 @@
 /* Groundskeeper™, Media Library UI (Step 9)
  * Vanilla JS client over the DRF /api/media/ endpoints.
  *
- * Uploads go DIRECT to S3 from the browser using short-lived presigned URLs:
- *   - small files  -> single presigned PUT
- *   - large videos -> S3 multipart (one presigned URL per ~8 MiB chunk)
- * When object storage is not configured the client falls back to a single
- * server-side multipart/form-data POST (also used for quick camera captures).
+ * Uploads use a same-origin multipart form.
  * Soft delete shows an Undo toast; restore + a "Show trash" view are wired in.
  */
 (function () {
   "use strict";
 
   const CAN_UPLOAD = !!window.GK_CAN_UPLOAD;
-  const PART_SIZE = 8 * 1024 * 1024; // keep in sync with s3.DEFAULT_PART_SIZE
-  const MULTIPART_THRESHOLD = 8 * 1024 * 1024;
   const $ = (s, r) => (r || document).querySelector(s);
 
   // ---- CSRF + API ---------------------------------------------------------
@@ -188,71 +182,16 @@
     return meta;
   }
 
-  async function putWithProgress(url, blob, contentType, onProgress) {
-    // XHR gives us upload progress events that fetch() cannot.
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("PUT", url);
-      if (contentType) xhr.setRequestHeader("Content-Type", contentType);
-      xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
-      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300)
-        ? resolve(xhr.getResponseHeader("ETag")) : reject(new Error("PUT failed: " + xhr.status));
-      xhr.onerror = () => reject(new Error("Network error during upload"));
-      xhr.send(blob);
-    });
-  }
-
   async function uploadOne(file, extra) {
     if (!CAN_UPLOAD) return;
     const row = uploadRow(file.name);
-    const meta = Object.assign(uploadMeta(extra), {
-      filename: file.name,
-      content_type: file.type || "application/octet-stream",
-      size: file.size,
-    });
     try {
-      const multipart = file.size > MULTIPART_THRESHOLD;
-      const init = await api("/api/media/uploads/initiate/", {
-        method: "POST",
-        json: Object.assign({ multipart }, meta),
-      });
-
-      if (init.mode === "direct") {
-        await directUpload(file, extra, row);
-      } else if (init.mode === "put") {
-        await putWithProgress(init.url, file, file.type, (f) => row.set(f * 95));
-        await api("/api/media/uploads/complete/", { method: "POST", json: { asset: init.asset } });
-        row.set(100); row.done(true);
-      } else if (init.mode === "multipart") {
-        await uploadMultipart(file, init, row);
-      }
+      await directUpload(file, extra, row);
       toast("Uploaded " + file.name, { kind: "ok" });
       loadGallery();
     } catch (e) {
       row.done(false);
       toast("Upload failed: " + (e.message || file.name), { kind: "error" });
-    }
-  }
-
-  async function uploadMultipart(file, init, row) {
-    const total = Math.ceil(file.size / (init.part_size || PART_SIZE));
-    const size = init.part_size || PART_SIZE;
-    const parts = [];
-    try {
-      for (let n = 1; n <= total; n++) {
-        const blob = file.slice((n - 1) * size, Math.min(n * size, file.size));
-        const signed = await api("/api/media/uploads/sign-part/", {
-          json: { asset: init.asset, part_number: n },
-        });
-        const etag = await putWithProgress(signed.url, blob, null,
-          (f) => row.set(((n - 1 + f) / total) * 95));
-        parts.push({ PartNumber: n, ETag: (etag || "").replace(/"/g, "") });
-      }
-      await api("/api/media/uploads/complete/", { json: { asset: init.asset, parts } });
-      row.set(100); row.done(true);
-    } catch (e) {
-      await api("/api/media/uploads/abort/", { json: { asset: init.asset } }).catch(() => {});
-      throw e;
     }
   }
 

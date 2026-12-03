@@ -421,7 +421,12 @@
       if (!el) return;
       if (f.type === "checkbox") { payload[f.name] = el.checked; return; }
       let v = el.value;
-      if (v === "") { if (!f.required) payload[f.name] = (f.type === "money" ? 0 : null); return; }
+      if (v === "" && !f.required) {
+        if (["fk", "ref", "date", "number"].includes(f.type)) v = null;
+        else if (f.type === "money") v = 0;
+        payload[f.name] = v;
+        return;
+      }
       if (f.type === "money") v = dollarsToCents(v);
       else if (f.type === "number") v = Number(v);
       payload[f.name] = v;
@@ -544,13 +549,14 @@
   $("#modal-cancel").onclick = closeModal;
   modalBack.onclick = (e) => { if (e.target === modalBack) closeModal(); };
   const btnNew = $("#btn-new");
-  if (CAN_MANAGE && btnNew) { btnNew.hidden = false; btnNew.onclick = () => openModal(RESOURCES[currentTab]); }
+  if (CAN_MANAGE && btnNew) btnNew.onclick = () => openModal(RESOURCES[currentTab]);
 
   // ---- Init ---------------------------------------------------------------
   (async function init() {
     loading();
     try {
       await Promise.all([loadRefs(), loadProps(), loadUnits(), loadWorkOrders(), loadUsers()]);
+      if (CAN_MANAGE && btnNew) btnNew.hidden = false;
       refreshStatusFilter();
       loadList();
     } catch (e) {

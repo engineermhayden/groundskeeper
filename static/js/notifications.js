@@ -1,6 +1,6 @@
 /* Groundskeeper™, Personal notifications bell (Step 12)
  * Opens the user's private notification channel (/ws/notifications/) for live
- * approvals, quota warnings, new assignments, mentions, and messages, with an
+ * approvals, new assignments, mentions, and messages, with an
  * unread badge and a dropdown feed. Works site-wide via base.html.
  */
 (function () {
@@ -41,7 +41,7 @@
   }
 
   function iconFor(cat) {
-    return ({ approval: "✅", quota_warning: "⚠️", assignment: "🧰", mention: "@", message: "💬", system: "🔔" })[cat] || "🔔";
+    return ({ approval: "✅", assignment: "🧰", mention: "@", message: "💬", system: "🔔" })[cat] || "🔔";
   }
 
   function render() {

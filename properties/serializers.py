@@ -1,7 +1,7 @@
 """DRF serializers for the property portfolio (Property/Unit/Appliance/Tenancy)."""
 from __future__ import annotations
 
-from django.contrib.gis.geos import Point
+from core.coordinates import coordinate_pair
 from rest_framework import serializers
 
 from .models import Appliance, Property, Tenancy, Unit
@@ -11,7 +11,7 @@ _AUDIT_FIELDS = ("id", "created_at", "updated_at", "deleted_at", "is_deleted")
 
 
 class PropertySerializer(serializers.ModelSerializer):
-    """Property serializer with lat/lng convenience fields over the PostGIS point."""
+    """Property serializer with lat/lng convenience fields over the WGS84 point."""
 
     is_deleted = serializers.BooleanField(read_only=True)
     latitude = serializers.FloatField(
@@ -85,7 +85,9 @@ class PropertySerializer(serializers.ModelSerializer):
             return None  # untouched
         if lat in (None, "") or lng in (None, ""):
             return False  # explicitly cleared
-        return Point(float(lng), float(lat))
+        if serializers.empty in (lng, lat):
+            raise serializers.ValidationError("Supply both latitude and longitude.")
+        return coordinate_pair(lng, lat)
 
     def create(self, validated_data):
         point = self._apply_location(validated_data)

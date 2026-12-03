@@ -4,13 +4,10 @@ Monitoring & admin-dashboard models (Step 15).
 Three concerns live here:
 
 * :class:`SubscriptionEvent`, an append-only audit log of subscription state
-  transitions. The Celery Beat *subscription sync* monitor writes a row every
+  transitions. The *subscription sync* monitor writes a row every
   time a tenant's status/plan changes (driven from Stripe, or detected locally).
-* :class:`UsageAlert`, AI daily-quota threshold alerts. The *AI usage* monitor
-  raises an alert when a tenant crosses **80%**, **95%**, or **100%** of its
-  per-plan daily cap, and notifies the org admins.
 * :class:`SystemHealthSnapshot`, periodic point-in-time health probes (database,
-  cache/Redis, Celery, storage) recorded by the *system health* monitor.
+  file storage) recorded by the *system health* monitor.
 
 Plus :class:`Feedback`, the user review/feedback record surfaced in the admin
 dashboard's Feedback Review pipeline (and, once approved, on the splash page).
@@ -65,59 +62,6 @@ class SubscriptionEvent(TenantScopedModel):
         active = {"active", "trialing"}
         gone = {"canceled", "unpaid", "past_due", "paused", "none"}
         return self.old_status in active and self.new_status in gone
-
-
-class UsageAlert(TenantScopedModel):
-    """An AI daily-quota threshold alert raised by the usage monitor."""
-
-    class AlertType(models.TextChoices):
-        THRESHOLD_80 = "threshold_80", "80% of daily limit"
-        THRESHOLD_95 = "threshold_95", "95% of daily limit"
-        LIMIT_REACHED = "limit_reached", "Daily limit reached"
-
-    # The day (local) the alert applies to, used for idempotency so the beat
-    # task never spams the same alert twice in a day.
-    alert_date = models.DateField(default=timezone.localdate, db_index=True)
-    alert_type = models.CharField(
-        max_length=20, choices=AlertType.choices, db_index=True
-    )
-
-    plan_tier = models.CharField(max_length=20, blank=True)
-    used = models.PositiveIntegerField(default=0)
-    limit = models.PositiveIntegerField(default=0)
-    percent = models.PositiveIntegerField(default=0)
-    message = models.CharField(max_length=255, blank=True)
-
-    acknowledged = models.BooleanField(default=False, db_index=True)
-    acknowledged_at = models.DateTimeField(null=True, blank=True)
-    acknowledged_by = models.ForeignKey(
-        "accounts.User",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="acknowledged_usage_alerts",
-    )
-
-    class Meta:
-        ordering = ["-created_at"]
-        verbose_name = "Usage alert"
-        verbose_name_plural = "Usage alerts"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["organization", "alert_date", "alert_type"],
-                condition=models.Q(deleted_at__isnull=True),
-                name="uniq_usage_alert_per_org_day_type",
-            )
-        ]
-
-    def __str__(self) -> str:
-        return f"{self.organization}, {self.get_alert_type_display()} ({self.alert_date})"
-
-    def acknowledge(self, user=None) -> None:
-        self.acknowledged = True
-        self.acknowledged_at = timezone.now()
-        self.acknowledged_by = user
-        self.save(update_fields=["acknowledged", "acknowledged_at", "acknowledged_by", "updated_at"])
 
 
 class SystemHealthSnapshot(TimeStampedModel):

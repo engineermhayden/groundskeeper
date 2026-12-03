@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Subscription confirmed, Groundskeeper™{% endblock %}
+{% block title %}Payment status, Groundskeeper™{% endblock %}
 {% block content %}
 <section class="container" style="max-width:36rem;margin:4rem auto;text-align:center;">
-  <h1>You're all set 🎉</h1>
+  {% if confirmed %}<h1>You're all set 🎉</h1>
   <p style="opacity:.85;">
     Thanks for subscribing to Groundskeeper™. Your plan is active and your
     receipt is on its way by email.
   </p>
+  {% else %}<h1>Payment unconfirmed</h1><p>No payment confirmation is available.</p>{% endif %}
   <p style="display:flex;gap:.75rem;justify-content:center;margin-top:1.5rem;">
     <a class="btn-primary" href="/payments/">View my subscription</a>
     <a class="btn-ghost" href="/">Go home</a>

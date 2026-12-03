@@ -1,6 +1,7 @@
 """Core middleware for Groundskeeper™."""
 from __future__ import annotations
 
+from django.conf import settings
 from django.utils.cache import add_never_cache_headers
 
 from core.tenancy import clear_current_organization, set_current_organization
@@ -23,6 +24,13 @@ class NoCacheHTMLMiddleware:
         content_type = response.get("Content-Type", "")
         if content_type.startswith("text/html"):
             add_never_cache_headers(response)
+            if settings.OFFLINE:
+                response.setdefault("Content-Security-Policy", (
+                    "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+                    "connect-src 'self' ws://127.0.0.1:8080 ws://localhost:8080; "
+                    "object-src 'none'; base-uri 'self'; form-action 'self'"
+                ))
         return response
 
 

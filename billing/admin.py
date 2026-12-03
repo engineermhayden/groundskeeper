@@ -14,7 +14,7 @@ from .models import (
 @admin.register(Plan)
 class PlanAdmin(admin.ModelAdmin):
     list_display = (
-        "name", "slug", "monthly_price_cents", "ai_daily_quota",
+        "name", "slug", "monthly_price_cents",
         "is_public", "is_active", "is_system", "sort_order",
     )
     list_filter = ("is_active", "is_public", "is_system")
@@ -26,9 +26,9 @@ class PlanAdmin(admin.ModelAdmin):
 class SubscriptionAdmin(admin.ModelAdmin):
     list_display = (
         "organization", "plan", "status", "billing_interval",
-        "byok_discount_active", "cancel_at_period_end", "current_period_end",
+        "cancel_at_period_end", "current_period_end",
     )
-    list_filter = ("status", "billing_interval", "byok_discount_active")
+    list_filter = ("status", "billing_interval")
     search_fields = (
         "organization__name", "stripe_customer_id", "stripe_subscription_id",
     )

@@ -10,7 +10,7 @@
 
   {% if not stripe_configured %}
   <div class="card" style="padding:1rem 1.25rem;margin-bottom:1.5rem;border-left:4px solid #f59e0b;">
-    <strong>Online payments aren't live yet.</strong>
+    <strong>Online payments are unavailable offline.</strong>
     <p style="margin:.35rem 0 0;opacity:.8;">
       You can still pick a plan and join the waitlist,
       <a href="/payments/coming-soon/">let us know which plan you want</a>.
@@ -42,14 +42,6 @@
       <dd style="margin:0;">{{ subscription.current_period_end|date:"M j, Y" }}</dd>
       {% endif %}
 
-      <dt style="opacity:.7;">BYO-key discount</dt>
-      <dd style="margin:0;">
-        {% if subscription.byok_discount_active %}
-          <span style="color:var(--accent,#516838);">Active ✓</span>
-        {% else %}
-          <span style="opacity:.7;">Not applied</span>
-        {% endif %}
-      </dd>
     </dl>
     {% else %}
     <p style="opacity:.8;">You're on the <strong>Free</strong> plan.</p>

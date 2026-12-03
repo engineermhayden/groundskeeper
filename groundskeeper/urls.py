@@ -4,7 +4,6 @@ from django.urls import include, path
 
 from accounting.ui_views import AccountingAppView
 from accounts.views import OrgSettingsPage, ProfilePage, TeamPage
-from ai.ui_views import AIAssistantView, AISettingsView
 from core.views import (
     AcceptableUseView,
     CookiePolicyView,
@@ -38,7 +37,6 @@ urlpatterns = [
     path("api/", include("accounting.urls")),
     path("api/", include("timetracking.urls")),
     path("api/", include("messaging.urls")),
-    path("api/", include("ai.urls")),
     path("api/media/", include("medialib.urls")),
     path("api/monitoring/", include("monitoring.urls")),
     path("auth/", include("accounts.urls")),
@@ -58,8 +56,6 @@ urlpatterns = [
     path("app/profile/", ProfilePage.as_view(), name="profile"),
     path("app/settings/", OrgSettingsPage.as_view(), name="org-settings"),
     path("app/team/", TeamPage.as_view(), name="team"),
-    path("app/ai-settings/", AISettingsView.as_view(), name="ai-settings"),
-    path("app/ai/", AIAssistantView.as_view(), name="ai-assistant"),
     path("app/admin/", AdminDashboardView.as_view(), name="admin-dashboard"),
     path("legal/privacy/", PrivacyPolicyView.as_view(), name="legal-privacy"),
     path("legal/terms/", TermsOfServiceView.as_view(), name="legal-terms"),

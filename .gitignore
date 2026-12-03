@@ -15,7 +15,8 @@ media/
 # Env / secrets
 .env
 
-# Data (bind-mounted service state)
+# Local runtime state
+.venv/
 data/
 
 # Node / Tailwind
@@ -27,3 +28,5 @@ frontend/node_modules/
 .vscode/
 
 .env.prod
+
+Groundskeeper_Offline_Ubuntu_Codex_Prompt.md

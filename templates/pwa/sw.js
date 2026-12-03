@@ -8,7 +8,7 @@
  *   - Static assets (CSS/JS/icons): stale-while-revalidate.
  *   - API + WebSocket + non-GET: always network (never cached).
  */
-const VERSION = "gk-v19-4";
+const VERSION = "gk-native-2";
 const SHELL_CACHE = "gk-shell-" + VERSION;
 const ASSET_CACHE = "gk-assets-" + VERSION;
 
@@ -31,7 +31,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((k) => k !== SHELL_CACHE && k !== ASSET_CACHE).map((k) => caches.delete(k))
+        keys.filter((k) => k.startsWith("gk-") && k !== SHELL_CACHE && k !== ASSET_CACHE).map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())
   );
@@ -54,13 +54,7 @@ self.addEventListener("fetch", (event) => {
   // App-shell / navigations: network-first with offline fallback.
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match("/offline/")))
+      fetch(req).catch(() => caches.match("/offline/"))
     );
     return;
   }

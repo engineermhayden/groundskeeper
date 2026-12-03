@@ -20,6 +20,7 @@ from typing import Any
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
+from core.socket_auth import active_member
 from .realtime import group_for_work_order
 
 
@@ -28,7 +29,7 @@ class WorkOrderConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self) -> None:
         user = self.scope.get("user")
-        if user is None or not getattr(user, "is_authenticated", False):
+        if not await active_member(user):
             await self.close(code=4401)
             return
         try:
@@ -111,7 +112,7 @@ class WorkOrderConsumer(AsyncJsonWebsocketConsumer):
 
         user = self.scope["user"]
         wo = (
-            WorkOrder.all_objects.filter(pk=self.work_order_id)
+            WorkOrder.all_objects.filter(pk=self.work_order_id, deleted_at__isnull=True)
             .only(
                 "id",
                 "organization_id",

@@ -7,8 +7,8 @@ Two cooperating domains live here:
   broadcast) carrying ``Message`` rows with mentions, attachments, typing,
   presence, and per-participant read receipts, all delivered live over Django
   Channels.
-* **Notifications**, personal, per-user notification feed (approvals, quota
-  warnings, new assignments, mentions, new messages) delivered in-app over a
+* **Notifications**, personal, per-user notification feed (approvals,
+  new assignments, mentions, new messages) delivered in-app over a
   private Channels group, plus optional email and Twilio SMS fan-out.
 
 Every record is tenant-owned (``TenantScopedModel``) and soft-deletable.
@@ -215,14 +215,7 @@ class MessageAttachment(TimeStampedModel):
 
     @builtins.property
     def url(self) -> str:
-        if self.external_url:
-            return self.external_url
-        if self.file:
-            try:
-                return self.file.url
-            except Exception:  # pragma: no cover
-                return ""
-        return ""
+        return f"/api/messages/{self.message_id}/attachments/{self.pk}/" if self.file else ""
 
 
 class MessageReceipt(TimeStampedModel):
@@ -248,13 +241,12 @@ class Notification(TenantScopedModel):
     A personal notification delivered to a single user.
 
     Created by the platform (work-order assignment, approval requests/decisions,
-    AI-quota warnings, new messages/mentions) and pushed live over the user's
+    new messages/mentions) and pushed live over the user's
     private Channels notification group, with optional email + SMS fan-out.
     """
 
     class Category(models.TextChoices):
         APPROVAL = "approval", "Approval"
-        QUOTA_WARNING = "quota_warning", "Quota warning"
         ASSIGNMENT = "assignment", "New assignment"
         MENTION = "mention", "Mention"
         MESSAGE = "message", "New message"

@@ -28,7 +28,6 @@ NAV_PERMISSIONS: dict[str, tuple[str, ...]] = {
         "approve-time",
         "approve-reimbursements",
     ),
-    "ai": ("use-ai",),
     "team": ("manage-users",),
 }
 

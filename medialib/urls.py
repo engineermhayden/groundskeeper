@@ -13,9 +13,6 @@ router.register("assets", views.MediaAssetViewSet, basename="mediaasset")
 
 urlpatterns = [
     path("uploads/initiate/", views.InitiateUploadView.as_view(), name="upload-initiate"),
-    path("uploads/sign-part/", views.SignPartView.as_view(), name="upload-sign-part"),
-    path("uploads/complete/", views.CompleteUploadView.as_view(), name="upload-complete"),
-    path("uploads/abort/", views.AbortUploadView.as_view(), name="upload-abort"),
     path("uploads/direct/", views.DirectUploadView.as_view(), name="upload-direct"),
     *router.urls,
 ]

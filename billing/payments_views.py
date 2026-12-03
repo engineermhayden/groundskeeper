@@ -140,11 +140,12 @@ class CheckoutSuccessView(_BaseBillingPage):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         session_id = self.request.GET.get("session_id", "")
-        ctx["session_id"] = session_id
+        ctx["confirmed"] = False
         if session_id and stripe_service.stripe_configured():
             try:
                 client = stripe_service._client()
                 session = client.checkout.Session.retrieve(session_id)
+                ctx["confirmed"] = session.get("payment_status") in {"paid", "no_payment_required"}
                 sub_id = session.get("subscription")
                 if sub_id:
                     stripe_sub = stripe_service.retrieve_subscription(sub_id)

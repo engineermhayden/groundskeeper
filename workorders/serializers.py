@@ -123,6 +123,7 @@ class WorkOrderCommentSerializer(serializers.ModelSerializer):
 
 
 class WorkOrderMediaSerializer(serializers.ModelSerializer):
+    file = serializers.FileField(write_only=True, required=False)
     is_deleted = serializers.BooleanField(read_only=True)
     url = serializers.CharField(read_only=True)
     uploaded_by_name = serializers.SerializerMethodField()
@@ -353,7 +354,7 @@ class WorkOrderSerializer(PropertyAutoMatchMixin, serializers.ModelSerializer):
 class RecurringMaintenanceScheduleSerializer(
     PropertyAutoMatchMixin, serializers.ModelSerializer
 ):
-    """Celery-driven recurring schedule that auto-generates work orders."""
+    """Locally scheduled recurring schedule that auto-generates work orders."""
 
     property_field = "property"
     unit_field = "unit"

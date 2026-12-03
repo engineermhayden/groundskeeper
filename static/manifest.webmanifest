@@ -1,7 +1,7 @@
 {
   "name": "Groundskeeper™, Property Management",
   "short_name": "Groundskeeper",
-  "description": "Real-time, multi-tenant property management & maintenance operations, work orders, media, time, mileage, accounting and AI assist.",
+  "description": "Real-time, multi-tenant property management & maintenance operations, work orders, media, time, mileage, and accounting.",
   "id": "/app/today/",
   "start_url": "/app/today/?source=pwa",
   "scope": "/",

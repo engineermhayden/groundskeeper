@@ -14,7 +14,6 @@ class PlanSerializer(serializers.ModelSerializer):
         fields = (
             "id", "slug", "name", "description",
             "monthly_price_cents", "annual_price_cents", "currency",
-            "ai_daily_quota",
             "stripe_product_id", "stripe_monthly_price_id", "stripe_annual_price_id",
             "features", "is_public",
             "is_system", "is_active", "is_deleted", "sort_order",
@@ -36,7 +35,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         fields = (
             "id", "plan", "plan_name", "status", "status_display",
             "billing_interval", "current_period_end", "cancel_at_period_end",
-            "canceled_at", "byok_discount_active", "is_active",
+            "canceled_at", "is_active",
             "stripe_customer_id", "stripe_subscription_id",
             "created_at", "updated_at",
         )
@@ -58,8 +57,3 @@ class WaitlistEntrySerializer(serializers.ModelSerializer):
             "note", "contacted", "created_at",
         )
         read_only_fields = ("id", "contacted", "created_at")
-
-
-class ByokDiscountToggleSerializer(serializers.Serializer):
-    active = serializers.BooleanField()
-

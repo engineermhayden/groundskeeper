@@ -7,7 +7,7 @@ from django.views.generic import TemplateView
 
 
 class HealthView(View):
-    """Lightweight liveness/readiness probe used by Docker + Nginx."""
+    """Lightweight liveness/readiness probe for the application."""
 
     def get(self, request, *args, **kwargs):
         return JsonResponse({"status": "ok", "service": "groundskeeper"})
@@ -27,13 +27,12 @@ FEATURE_HIGHLIGHTS = [
     {
         "icon": "📷",
         "title": "Unlimited photos & video",
-        "body": "Capture every unit and repair straight from the field. Direct-"
-                "to-S3 uploads, auto-filed by property number. No media caps.",
+        "body": "Capture every unit and repair straight from the field. Private uploads, auto-filed by property number. No media caps.",
     },
     {
         "icon": "📍",
         "title": "Time, mileage & reimbursement",
-        "body": "PostGIS clock-in/out, mapped mileage at your reference rate, and "
+        "body": "Geolocated clock-in/out, mapped mileage at your reference rate, and "
                 "payable reimbursement requests with a full approval trail.",
     },
     {
@@ -47,12 +46,6 @@ FEATURE_HIGHLIGHTS = [
         "title": "Realtime messaging",
         "body": "Scoped chat rooms per work order, property, or unit with mentions, "
                 "attachments, typing, read receipts, and push notifications.",
-    },
-    {
-        "icon": "🤖",
-        "title": "Gemini AI assist",
-        "body": "Auto-extract receipts & invoices, summarize move-outs, and get a "
-                "work-order copilot, with per-plan quotas and bring-your-own-key.",
     },
 ]
 
@@ -72,7 +65,7 @@ VALUE_PILLARS = [
     },
     {
         "stat": "Real-time",
-        "label": "Built on Channels & PostGIS",
+        "label": "Built on Django Channels",
         "body": "WebSocket work-order threads, presence, and geolocated time & "
                 "mileage, multi-tenant and isolated by design.",
     },
@@ -135,7 +128,6 @@ class HomeView(TemplateView):
             ("2 team members", True),
             ("Work orders & media", True),
             ("Realtime messaging", True),
-            ("AI assistant", False),
             ("Priority support", False),
         ],
         "pro": [
@@ -143,7 +135,6 @@ class HomeView(TemplateView):
             ("Up to 10 team members", True),
             ("Work orders & unlimited media", True),
             ("Time, mileage & reimbursement", True),
-            ("25 AI requests / day", True),
             ("Priority support", False),
         ],
         "premium": [
@@ -151,14 +142,12 @@ class HomeView(TemplateView):
             ("Up to 50 team members", True),
             ("Everything in Pro", True),
             ("Accounting & move-out archive", True),
-            ("75 AI requests / day", True),
             ("Priority support", True),
         ],
         "enterprise": [
             ("Unlimited properties", True),
             ("Unlimited team members", True),
             ("Everything in Premium", True),
-            ("Unlimited AI (bring-your-own-key)", True),
             ("Dedicated onboarding & SLA", True),
             ("Premium support", True),
         ],
@@ -179,7 +168,7 @@ class HomeView(TemplateView):
             )
             for plan in qs:
                 slug = plan.slug
-                is_enterprise = slug == "enterprise" or plan.ai_daily_quota is None and plan.monthly_price_cents == 0 and slug != "free"
+                is_enterprise = plan.is_enterprise
                 is_free = plan.monthly_price_cents == 0 and not is_enterprise
                 plans.append({
                     "slug": slug,
