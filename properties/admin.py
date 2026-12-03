@@ -1,13 +1,13 @@
 """Django admin registrations for the property portfolio."""
 from __future__ import annotations
 
-from django.contrib.gis import admin as gis_admin
+from django.contrib import admin
 
 from .models import Appliance, Property, PropertyAssignment, Tenancy, Unit
 
 
-@gis_admin.register(Property)
-class PropertyAdmin(gis_admin.GISModelAdmin):
+@admin.register(Property)
+class PropertyAdmin(admin.ModelAdmin):
     list_display = (
         "property_number",
         "name",
@@ -23,29 +23,29 @@ class PropertyAdmin(gis_admin.GISModelAdmin):
     ordering = ("property_number",)
 
 
-@gis_admin.register(Unit)
-class UnitAdmin(gis_admin.ModelAdmin):
+@admin.register(Unit)
+class UnitAdmin(admin.ModelAdmin):
     list_display = ("unit_number", "property", "status", "bedrooms", "bathrooms", "deleted_at")
     list_filter = ("status", "organization")
     search_fields = ("unit_number", "property__property_number")
 
 
-@gis_admin.register(Appliance)
-class ApplianceAdmin(gis_admin.ModelAdmin):
+@admin.register(Appliance)
+class ApplianceAdmin(admin.ModelAdmin):
     list_display = ("name", "property", "unit", "category", "make", "deleted_at")
     list_filter = ("category", "organization")
     search_fields = ("name", "make", "model_number", "serial_number")
 
 
-@gis_admin.register(Tenancy)
-class TenancyAdmin(gis_admin.ModelAdmin):
+@admin.register(Tenancy)
+class TenancyAdmin(admin.ModelAdmin):
     list_display = ("tenant_name", "unit", "status", "lease_start", "lease_end", "deleted_at")
     list_filter = ("status", "organization")
     search_fields = ("tenant_name", "tenant_email", "tenant_phone")
 
 
-@gis_admin.register(PropertyAssignment)
-class PropertyAssignmentAdmin(gis_admin.ModelAdmin):
+@admin.register(PropertyAssignment)
+class PropertyAssignmentAdmin(admin.ModelAdmin):
     list_display = (
         "user",
         "property",

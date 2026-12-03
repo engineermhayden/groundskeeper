@@ -65,7 +65,6 @@ PERMISSIONS = [
     ("log-time", "Log time", "time"),
     ("log-mileage", "Log mileage", "time"),
     ("upload-media", "Upload media", "media"),
-    ("use-ai", "Use AI features", "ai"),
 ]
 
 # Default permission grants per role (slug -> [permission slug, ...]).
@@ -80,19 +79,19 @@ ROLE_PERMISSIONS = {
         "view-work-orders", "manage-work-orders", "approve-work-orders",
         "view-accounting", "manage-accounting", "approve-reimbursements",
         "view-reimbursements", "manage-reimbursements", "view-time",
-        "approve-time", "log-time", "log-mileage", "upload-media", "use-ai",
+        "approve-time", "log-time", "log-mileage", "upload-media",
     ],
     "property-manager": [
         "view-properties", "manage-properties", "view-work-orders",
         "manage-work-orders", "approve-work-orders", "view-accounting",
         "manage-accounting", "approve-reimbursements", "view-reimbursements",
         "manage-reimbursements", "view-time", "approve-time", "log-time",
-        "log-mileage", "upload-media", "use-ai",
+        "log-mileage", "upload-media",
     ],
     "maintenance-staff": [
         "view-properties", "view-work-orders", "manage-work-orders",
         "view-reimbursements", "manage-reimbursements",
-        "log-time", "log-mileage", "upload-media", "use-ai",
+        "log-time", "log-mileage", "upload-media",
     ],
     "caretaker": [
         "view-properties", "view-work-orders", "create-work-orders",
@@ -200,23 +199,23 @@ MILEAGE_RATES = [
     ("reduced", "Reduced / Local Rate", "45.00", False),
 ]
 
-# (slug, name, monthly_cents, annual_cents, ai_daily_quota, is_public, features)
+# (slug, name, monthly_cents, annual_cents, is_public, features)
 PLANS = [
     (
-        "free", "Free", 0, 0, 0, True,
-        {"properties": 1, "users": 2, "ai": False},
+        "free", "Free", 0, 0, True,
+        {"properties": 1, "users": 2},
     ),
     (
-        "pro", "Pro", 4900, 49000, 25, True,
-        {"properties": 10, "users": 10, "ai": True},
+        "pro", "Pro", 4900, 49000, True,
+        {"properties": 10, "users": 10},
     ),
     (
-        "premium", "Premium", 9900, 99000, 75, True,
-        {"properties": 50, "users": 50, "ai": True},
+        "premium", "Premium", 9900, 99000, True,
+        {"properties": 50, "users": 50},
     ),
     (
-        "enterprise", "Enterprise", 0, 0, None, True,
-        {"properties": "unlimited", "users": "unlimited", "ai": True, "byok_required": True},
+        "enterprise", "Enterprise", 0, 0, True,
+        {"properties": "unlimited", "users": "unlimited"},
     ),
 ]
 
@@ -290,10 +289,10 @@ class Command(BaseCommand):
                 "is_default": is_default, "sort_order": i,
             })
 
-        for i, (slug, name, monthly, annual, quota, is_public, features) in enumerate(PLANS):
+        for i, (slug, name, monthly, annual, is_public, features) in enumerate(PLANS):
             upsert(Plan, slug, {
                 "name": name, "monthly_price_cents": monthly,
-                "annual_price_cents": annual, "ai_daily_quota": quota,
+                "annual_price_cents": annual,
                 "is_public": is_public, "features": features, "sort_order": i,
             })
 

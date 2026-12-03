@@ -24,7 +24,6 @@
   <nav class="mon-tabs" id="mon-tabs" role="tablist">
     <button class="mon-tab is-active" data-tab="overview" role="tab">Overview</button>
     <button class="mon-tab" data-tab="users" role="tab">Users</button>
-    <button class="mon-tab" data-tab="ai" role="tab">AI Usage &amp; Cost</button>
     <button class="mon-tab" data-tab="subs" role="tab">Subscriptions</button>
     <button class="mon-tab" data-tab="feedback" role="tab">Feedback</button>
     <button class="mon-tab" data-tab="waitlist" role="tab">Waitlist</button>
@@ -44,10 +43,6 @@
         <ul class="health-list" id="health-components"><li class="muted">Loading…</li></ul>
       </div>
     </div>
-    <div class="card">
-      <h3>Open usage alerts</h3>
-      <div id="alerts-table" class="mon-table-wrap"><div class="spinner"></div></div>
-    </div>
   </div>
 
   <!-- Users -->
@@ -58,24 +53,6 @@
         <input type="search" id="user-search" class="input" placeholder="Search users…" />
       </div>
       <div id="users-table" class="mon-table-wrap"><div class="spinner"></div></div>
-    </div>
-  </div>
-
-  <!-- AI usage -->
-  <div class="mon-panel" data-panel="ai">
-    <div class="mon-grid two">
-      <div class="card chart-card">
-        <h3>Requests &amp; cost (daily)</h3>
-        <canvas id="chart-ai-timeseries" height="220"></canvas>
-      </div>
-      <div class="card chart-card">
-        <h3>Cost by tenant</h3>
-        <canvas id="chart-ai-cost" height="220"></canvas>
-      </div>
-    </div>
-    <div class="card">
-      <h3>Per-tenant AI usage</h3>
-      <div id="ai-table" class="mon-table-wrap"><div class="spinner"></div></div>
     </div>
   </div>
 

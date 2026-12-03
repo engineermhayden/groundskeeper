@@ -1,28 +1,4 @@
-"""
-Unlimited media library models for Groundskeeper™ (Step 9).
-
-``MediaAsset`` is the single, tenant-owned record behind every photo, video,
-document, and audio clip on the platform. It is designed for **direct-from-the-
-browser S3 presigned (multipart) uploads** so field staff can shoot unlimited
-photos and videos of a unit or job from a phone with no per-property/per-unit
-cap.
-
-Key capabilities:
-
-* **Generic parent association**, an asset can hang off *any* model (work
-  order, expense, invoice, move-out file, message, …) via a ``GenericForeignKey``
-  while also carrying convenience ``property``/``unit`` FKs so the **per-unit**
-  and **per-property** media libraries are a single indexed query.
-* **Versioning**, re-uploading an asset creates a new ``MediaAsset`` that
-  ``replaces`` the prior one; only the latest is ``is_current`` but the whole
-  chain is retained.
-* **Thumbnails**, a Celery task fills ``thumbnail_key`` after upload completes.
-* **Soft delete + restore**, inherited from ``TenantScopedModel``.
-
-Object storage is S3-compatible (MinIO in dev, AWS S3 in prod). When S3 is not
-configured the asset falls back to Django's default ``FileField`` storage so the
-camera/direct upload path still works in local development.
-"""
+"""Private tenant media, including metadata for earlier object-store imports."""
 from __future__ import annotations
 
 import builtins
@@ -35,12 +11,13 @@ from core.models import TenantScopedModel
 
 
 def media_upload_path(instance, filename):
-    """Local-storage fallback path: medialib/<org>/<yyyy>/<mm>/<filename>."""
+    """Local-storage fallback path: medialib/<org>/<yyyy>/<mm>/<uuid>."""
+    from uuid import uuid4
     from django.utils import timezone
 
     now = timezone.now()
     org_id = instance.organization_id or "shared"
-    return f"medialib/{org_id}/{now:%Y}/{now:%m}/{filename}"
+    return f"medialib/{org_id}/{now:%Y}/{now:%m}/{uuid4().hex}"
 
 
 class MediaAsset(TenantScopedModel):
@@ -123,7 +100,7 @@ class MediaAsset(TenantScopedModel):
 
     # -- Storage -----------------------------------------------------------
     storage_backend = models.CharField(
-        max_length=10, choices=StorageBackend.choices, default=StorageBackend.S3
+        max_length=10, choices=StorageBackend.choices, default=StorageBackend.LOCAL
     )
     bucket = models.CharField(max_length=255, blank=True)
     storage_key = models.CharField(max_length=1024, blank=True, db_index=True)
@@ -155,7 +132,7 @@ class MediaAsset(TenantScopedModel):
         default=ThumbnailStatus.PENDING,
     )
 
-    # -- Direct-upload lifecycle (S3 presigned / multipart) ----------------
+    # -- Direct-upload lifecycle (completed uploads and legacy transfer metadata) ----------------
     upload_status = models.CharField(
         max_length=12,
         choices=UploadStatus.choices,

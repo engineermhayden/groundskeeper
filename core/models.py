@@ -99,7 +99,7 @@ class TenantManager(models.Manager):
 
     Returns only live rows belonging to the request's active organization (as
     set by ``CurrentTenantMiddleware``). When no tenant is bound, management
-    commands, Celery tasks, the admin Trash view, it falls back to all live
+    commands, scheduled jobs, the admin Trash view, it falls back to all live
     rows so server-side jobs are not silently empty.
     """
 
@@ -137,3 +137,14 @@ class TenantScopedModel(SoftDeleteModel):
 
     class Meta:
         abstract = True
+
+
+class ScheduledCheck(models.Model):
+    """Next invocation of one of the three workstation maintenance jobs."""
+    name = models.CharField(max_length=200, primary_key=True)
+    task = models.CharField(max_length=100)
+    interval = models.DurationField()
+    next_run = models.DateTimeField()
+    enabled = models.BooleanField(default=True)
+    one_off = models.BooleanField(default=False)
+    expires = models.DateTimeField(null=True)

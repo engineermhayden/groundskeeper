@@ -1,11 +1,6 @@
 """
 Billing models for Groundskeeper™.
 
-`Plan` is the CRUD-managed subscription tier table that drives the pricing
-matrix, feature gating, and the per-plan AI daily quota engine. Stripe wiring
-(Checkout / Portal / webhooks) lands in Step 5; the AI quota engine consumes
-`ai_daily_quota` in Step 14. Plans are dynamic reference data: soft-deletable,
-`is_system`-protected, and seeded idempotently by `seed_reference_data`.
 """
 from __future__ import annotations
 
@@ -25,15 +20,6 @@ class Plan(SoftDeleteModel):
     monthly_price_cents = models.PositiveIntegerField(default=0)
     annual_price_cents = models.PositiveIntegerField(default=0)
     currency = models.CharField(max_length=3, default="usd")
-
-    # Per-plan daily AI quota consumed by the Step 14 quota engine.
-    # 0 = no AI; null = unlimited (Enterprise).
-    ai_daily_quota = models.IntegerField(
-        null=True,
-        blank=True,
-        default=0,
-        help_text="Daily AI request cap. 0 = none, null = unlimited.",
-    )
 
     # Stripe linkage (populated in Step 5).
     stripe_product_id = models.CharField(max_length=255, blank=True)
@@ -123,9 +109,6 @@ class Subscription(TimeStampedModel):
     cancel_at_period_end = models.BooleanField(default=False)
     canceled_at = models.DateTimeField(null=True, blank=True)
 
-    # BYO-AI-key monthly discount: True when a valid org/user key is active and
-    # the Stripe coupon has been applied to the live subscription.
-    byok_discount_active = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "Subscription"

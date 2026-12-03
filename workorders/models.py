@@ -6,7 +6,7 @@ job is filed against the central **property number** (auto-matched in Step 7),
 carries dynamic status/priority/category pulled from the editable
 ``reference`` tables (never hard-coded enums), captures labor + material cost
 lines, before/after media, a realtime comment thread, and an approval
-workflow. ``RecurringMaintenanceSchedule`` lets Celery Beat generate work
+workflow. ``RecurringMaintenanceSchedule`` lets the scheduler generate work
 orders on a cadence (weekly grounds, quarterly HVAC, etc.).
 
 All models are tenant-owned (``TenantScopedModel``) and soft-deletable.
@@ -23,7 +23,7 @@ from core.models import TenantScopedModel
 
 class RecurringMaintenanceSchedule(TenantScopedModel):
     """
-    A cadence that Celery Beat uses to auto-generate work orders.
+    A cadence that the scheduler uses to auto-generate work orders.
 
     The generator (``workorders.tasks.generate_due_work_orders``) walks every
     active schedule whose ``next_run_at`` is due, spawns a fresh ``WorkOrder``
@@ -371,9 +371,7 @@ class WorkOrderMedia(TenantScopedModel):
     Before/after media attached to a work order.
 
     This is a lightweight attachment record so field staff can capture
-    before/after evidence now; the full unlimited media library + presigned S3
-    uploads land in Step 9 (``MediaAsset``). ``phase`` and ``tag`` pull from the
-    dynamic reference tables where appropriate.
+    before/after evidence. Uploaded files have authenticated download URLs.
     """
 
     class Phase(models.TextChoices):
@@ -415,9 +413,4 @@ class WorkOrderMedia(TenantScopedModel):
 
     @property
     def url(self):
-        if self.file:
-            try:
-                return self.file.url
-            except ValueError:
-                return ""
-        return self.external_url
+        return f"/api/work-order-media/{self.pk}/download/" if self.file else ""

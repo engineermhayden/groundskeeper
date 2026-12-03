@@ -5,7 +5,7 @@ WebSocket consumers for messaging + personal notifications (Step 12).
   live message stream, typing indicators, presence, and read-receipt fan-out.
   Access is tenant- and participant-scoped.
 * ``NotificationConsumer`` (``/ws/notifications/``), the connecting user's
-  private notification channel (approvals, quota warnings, new assignments,
+  private notification channel (approvals, new assignments,
   mentions, new messages) plus a live unread badge.
 """
 from __future__ import annotations
@@ -15,6 +15,7 @@ from typing import Any
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
+from core.socket_auth import active_member
 from .realtime import group_for_conversation, group_for_user
 
 
@@ -23,7 +24,7 @@ class ConversationConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self) -> None:
         user = self.scope.get("user")
-        if user is None or not getattr(user, "is_authenticated", False):
+        if not await active_member(user):
             await self.close(code=4401)
             return
         try:
@@ -106,7 +107,7 @@ class ConversationConsumer(AsyncJsonWebsocketConsumer):
 
         user = self.scope["user"]
         convo = (
-            Conversation.all_objects.filter(pk=self.conversation_id)
+            Conversation.all_objects.filter(pk=self.conversation_id, deleted_at__isnull=True)
             .only("id", "organization_id", "is_broadcast")
             .first()
         )
@@ -153,7 +154,7 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self) -> None:
         user = self.scope.get("user")
-        if user is None or not getattr(user, "is_authenticated", False):
+        if not await active_member(user):
             await self.close(code=4401)
             return
         self.user_id = user.id

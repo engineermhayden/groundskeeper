@@ -431,6 +431,11 @@ class WorkOrderMediaViewSet(_WorkOrderChildViewSet):
     filterset_fields = ("work_order", "phase", "kind")
     ordering_fields = ("created_at", "phase")
 
+    @action(detail=True, methods=["get"])
+    def download(self, request, **kwargs):
+        from core.private_files import private_file
+        return private_file(self.get_object().file.name)
+
     def perform_create(self, serializer):
         org = getattr(self.request, "organization", None) or getattr(
             self.request.user, "organization", None

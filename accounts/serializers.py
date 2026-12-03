@@ -43,12 +43,7 @@ class OrganizationSettingsSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "slug", "plan_tier", "logo_url")
 
     def get_logo_url(self, obj) -> str | None:
-        if not obj.logo:
-            return None
-        try:
-            return obj.logo.url
-        except Exception:  # pragma: no cover - storage misconfiguration
-            return None
+        return "/api/auth/organization/logo/" if obj.logo else None
 
     def validate_name(self, value: str) -> str:
         value = (value or "").strip()

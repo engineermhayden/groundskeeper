@@ -3,8 +3,7 @@ Server-side Stripe integration for Groundskeeper™.
 
 Everything that talks to Stripe lives here: configuration detection, Checkout
 session creation, Customer Portal sessions, webhook verification, subscription
-sync, and the BYO-AI-key monthly-discount hook (coupon applied/removed on the
-live subscription when a valid key toggles on/off).
+sync.
 
 Plans are driven entirely by the CRUD-managed ``billing.Plan`` records, the
 Stripe price ids live on each ``Plan`` row, so adding/retiring a tier never
@@ -37,7 +36,7 @@ class StripeNotConfigured(RuntimeError):
 # ---------------------------------------------------------------------------
 def stripe_configured() -> bool:
     """True only when the SDK is importable and a secret key is present."""
-    return bool(stripe is not None and settings.STRIPE_SECRET_KEY)
+    return bool(not settings.OFFLINE and stripe is not None and settings.STRIPE_SECRET_KEY)
 
 
 def webhook_configured() -> bool:
@@ -243,7 +242,6 @@ def sync_subscription_from_stripe(stripe_sub) -> Optional[object]:
     sub.current_period_end = _ts_to_dt(stripe_sub.get("current_period_end"))
     sub.cancel_at_period_end = bool(stripe_sub.get("cancel_at_period_end"))
     sub.canceled_at = _ts_to_dt(stripe_sub.get("canceled_at"))
-    sub.byok_discount_active = _subscription_has_byok_coupon(stripe_sub)
     sub.save()
 
     # Mirror onto the Organization for fast feature-gating reads.
@@ -270,72 +268,6 @@ def _plan_tier_for(slug: str) -> str:
         "enterprise": Organization.PlanTier.ENTERPRISE,
     }
     return mapping.get(slug, Organization.PlanTier.FREE)
-
-
-# ---------------------------------------------------------------------------
-# BYO-AI-key monthly discount hook
-# ---------------------------------------------------------------------------
-def _byok_coupon_id() -> str:
-    return getattr(settings, "STRIPE_BYOK_COUPON_ID", "") or ""
-
-
-def _subscription_has_byok_coupon(stripe_sub) -> bool:
-    coupon_id = _byok_coupon_id()
-    if not coupon_id:
-        return False
-    discounts = stripe_sub.get("discounts") or []
-    for d in discounts:
-        # discounts may be ids or expanded objects
-        if isinstance(d, str):
-            continue
-        coupon = (d or {}).get("coupon") or {}
-        if coupon.get("id") == coupon_id:
-            return True
-    # Legacy single-discount field.
-    legacy = stripe_sub.get("discount") or {}
-    coupon = legacy.get("coupon") or {}
-    return coupon.get("id") == coupon_id
-
-
-def set_byok_discount(organization, active: bool) -> bool:
-    """
-    Apply or remove the BYO-AI-key monthly discount on the org's live Stripe
-    subscription, then persist the flag locally.
-
-    This is the billing hook Step 13 calls when a valid AI key is added or
-    removed. It is a no-op (returns the requested state) when Stripe or the
-    coupon is unconfigured, or when the org has no active subscription, so the
-    rest of the platform can call it unconditionally.
-
-    Returns the resulting ``byok_discount_active`` state.
-    """
-    from .models import Subscription
-
-    sub = getattr(organization, "subscription", None)
-    if sub is None:
-        sub, _ = Subscription.objects.get_or_create(organization=organization)
-
-    coupon_id = _byok_coupon_id()
-
-    # Persist intent locally regardless of Stripe availability.
-    sub.byok_discount_active = bool(active)
-    sub.save(update_fields=["byok_discount_active", "updated_at"])
-
-    if not stripe_configured() or not coupon_id or not sub.stripe_subscription_id:
-        return bool(active)
-
-    client = _client()
-    try:
-        if active:
-            client.Subscription.modify(
-                sub.stripe_subscription_id, coupon=coupon_id
-            )
-        else:
-            client.Subscription.delete_discount(sub.stripe_subscription_id)
-    except Exception:  # pragma: no cover - Stripe API/runtime errors
-        # Local flag stays as the source of truth; a later webhook reconciles.
-        return bool(active)
-    return bool(active)
 
 
 def _now() -> datetime:

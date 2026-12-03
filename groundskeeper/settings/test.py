@@ -9,5 +9,5 @@ CHANNEL_LAYERS = {
     "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"},
 }
 
-CELERY_TASK_ALWAYS_EAGER = True
+SECRET_KEY = "test-suite-disposable-key"
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

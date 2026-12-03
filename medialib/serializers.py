@@ -42,9 +42,7 @@ def resolve_parent_content_type(parent_type: str):
 class MediaAssetSerializer(serializers.ModelSerializer):
     """Read/update serializer for a media asset.
 
-    Browser-facing URLs (``url``/``thumbnail_url``) are presigned on the fly for
-    private S3 objects, or resolved through Django storage for the local
-    fallback. The generic parent is exposed as ``parent_type``/``parent_id``.
+    URLs address permission-checked application views. The generic parent is exposed as ``parent_type``/``parent_id``.
     """
 
     is_deleted = serializers.BooleanField(read_only=True)
@@ -185,45 +183,17 @@ class MediaAssetSerializer(serializers.ModelSerializer):
 
 
 def _asset_url(obj) -> str | None:
-    """Resolve a browser-usable URL for the original object."""
-    if obj.external_url:
-        return obj.external_url
-    if obj.storage_backend == obj.StorageBackend.S3 and obj.storage_key:
-        from . import s3
-
-        if s3.s3_enabled():
-            return s3.presigned_get(
-                obj.storage_key, download_name=obj.original_filename or None
-            )
-        return None
-    if obj.file:
-        try:
-            return obj.file.url
-        except ValueError:
-            return None
+    if obj.storage_backend == obj.StorageBackend.LOCAL and obj.file and obj.is_completed:
+        return f"/api/media/assets/{obj.pk}/content/"
     return None
 
 
-def _asset_thumbnail_url(obj) -> str | None:
-    if not obj.thumbnail_key:
-        return None
-    if obj.storage_backend == obj.StorageBackend.S3:
-        from . import s3
-
-        if s3.s3_enabled():
-            return s3.presigned_get(obj.thumbnail_key)
-        return None
-    try:
-        from django.core.files.storage import default_storage
-
-        return default_storage.url(obj.thumbnail_key)
-    except Exception:  # noqa: BLE001
-        return None
+def _asset_thumbnail_url(obj):
+    if obj.has_thumbnail and obj.storage_backend == obj.StorageBackend.LOCAL:
+        return f"/api/media/assets/{obj.pk}/thumbnail/"
+    return None
 
 
-# ---------------------------------------------------------------------------
-# Upload request serializers
-# ---------------------------------------------------------------------------
 class _ParentScopeMixin(serializers.Serializer):
     """Shared parent/property/unit/kind/tags fields for upload requests."""
 
@@ -231,7 +201,7 @@ class _ParentScopeMixin(serializers.Serializer):
     content_type = serializers.CharField(
         max_length=180, required=False, allow_blank=True
     )
-    size = serializers.IntegerField(required=False, min_value=0)
+    size = serializers.IntegerField(required=False, min_value=0, max_value=200 * 1024 * 1024)
 
     title = serializers.CharField(max_length=255, required=False, allow_blank=True)
     caption = serializers.CharField(max_length=500, required=False, allow_blank=True)
@@ -260,24 +230,10 @@ class _ParentScopeMixin(serializers.Serializer):
 class InitiateUploadSerializer(_ParentScopeMixin):
     """Request body for ``POST /api/media/uploads/initiate/``."""
 
-    multipart = serializers.BooleanField(required=False, default=False)
+
 
 
 class DirectUploadSerializer(_ParentScopeMixin):
     """Request body for the server-side direct (camera/dev) upload."""
 
     file = serializers.FileField()
-
-
-class SignPartSerializer(serializers.Serializer):
-    asset = serializers.IntegerField()
-    part_number = serializers.IntegerField(min_value=1, max_value=10000)
-
-
-class CompleteUploadSerializer(serializers.Serializer):
-    asset = serializers.IntegerField()
-    parts = serializers.ListField(child=serializers.DictField(), required=False)
-
-
-class AbortUploadSerializer(serializers.Serializer):
-    asset = serializers.IntegerField()

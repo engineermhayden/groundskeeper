@@ -186,6 +186,13 @@ class MessageViewSet(TenantModelViewSet):
             | Q(conversation__is_broadcast=True)
         ).distinct()
 
+    @action(detail=True, methods=["get"], url_path=r"attachments/(?P<attachment_id>[0-9]+)")
+    def attachment(self, request, attachment_id, **kwargs):
+        from django.shortcuts import get_object_or_404
+        from core.private_files import private_file
+        attachment = get_object_or_404(self.get_object().attachments, pk=attachment_id)
+        return private_file(attachment.file.name, attachment.name)
+
     def perform_update(self, serializer):
         message = self.get_object()
         if message.sender_id != self.request.user.id and not self.request.user.is_superuser:

@@ -3,7 +3,7 @@ Billing API endpoints (`/api/billing/`).
 
 Server-side Stripe orchestration: subscription status, Checkout + Customer
 Portal session creation, the Stripe webhook receiver, the payment waitlist
-(used when Stripe is unconfigured), and the BYO-AI-key discount toggle.
+(used when Stripe is unavailable).
 
 All money movement happens server-side; the browser only ever receives a
 redirect URL to Stripe-hosted pages.
@@ -28,7 +28,6 @@ from .models import (
     Subscription,
 )
 from .serializers import (
-    ByokDiscountToggleSerializer,
     CheckoutSessionRequestSerializer,
     SubscriptionSerializer,
     WaitlistEntrySerializer,
@@ -84,7 +83,7 @@ class CreateCheckoutSessionView(APIView):
         if not stripe_service.stripe_configured():
             return Response(
                 {
-                    "detail": "Billing is not yet available.",
+                    "detail": "Billing is unavailable offline.",
                     "code": "stripe_unconfigured",
                     "redirect_url": "/payments/coming-soon/?plan=" + plan.slug,
                 },
@@ -104,7 +103,7 @@ class CreateCheckoutSessionView(APIView):
             )
         except stripe_service.StripeNotConfigured:
             return Response(
-                {"detail": "Billing is not yet available."},
+                {"detail": "Billing is unavailable offline."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         except Exception:  # pragma: no cover - Stripe runtime error
@@ -127,7 +126,7 @@ class CreatePortalSessionView(APIView):
         if not stripe_service.stripe_configured():
             return Response(
                 {
-                    "detail": "Billing is not yet available.",
+                    "detail": "Billing is unavailable offline.",
                     "code": "stripe_unconfigured",
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -178,28 +177,6 @@ class WaitlistJoinView(APIView):
         return Response(
             {"detail": "You're on the list, we'll reach out when billing is live."},
             status=status.HTTP_201_CREATED,
-        )
-
-
-class ByokDiscountToggleView(APIView):
-    """
-    Toggle the BYO-AI-key monthly discount on the tenant's subscription.
-
-    This is the explicit billing hook for Step 13's key flow; it applies or
-    removes the Stripe coupon and persists the local flag.
-    """
-
-    permission_classes = [IsActiveOrgMember, IsOrgAdmin]
-
-    def post(self, request):
-        serializer = ByokDiscountToggleSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        active = stripe_service.set_byok_discount(
-            request.organization, serializer.validated_data["active"]
-        )
-        sub, _ = Subscription.objects.get_or_create(organization=request.organization)
-        return Response(
-            {"byok_discount_active": active, "subscription": SubscriptionSerializer(sub).data}
         )
 
 

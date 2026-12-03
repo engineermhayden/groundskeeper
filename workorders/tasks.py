@@ -1,16 +1,9 @@
-"""
-Celery tasks for recurring maintenance (Step 8).
-
-``generate_due_work_orders`` is run on a cadence by Celery Beat. It walks every
-active ``RecurringMaintenanceSchedule`` whose ``next_run_at`` (minus its lead
-time) has arrived, spawns a fresh ``WorkOrder`` from the schedule template, and
-advances the schedule's ``next_run_at`` to the following occurrence.
-"""
+"""Generate scheduled maintenance work orders."""
 from __future__ import annotations
 
 from datetime import timedelta
 
-from celery import shared_task
+from django.db import transaction
 from django.utils import timezone
 
 
@@ -32,15 +25,21 @@ def _default_priority():
     )
 
 
+@transaction.atomic
 def generate_from_schedule(schedule, *, advance=True):
     """
     Create one ``WorkOrder`` from a schedule template.
 
     When ``advance`` is True the schedule's ``next_run_at`` is moved forward and
-    bookkeeping fields updated (used by the Beat job). When False, a one-off run
+    bookkeeping fields updated (used by the periodic job). When False, a one-off run
     is produced without disturbing the cadence (used by the "Run now" action).
     """
-    from .models import WorkOrder
+    from .models import RecurringMaintenanceSchedule, WorkOrder
+
+    schedule = RecurringMaintenanceSchedule.global_objects.select_for_update().get(pk=schedule.pk)
+    due_at = schedule.next_run_at - timedelta(days=schedule.lead_time_days)
+    if advance and (not schedule.is_active or due_at > timezone.now()):
+        return None
 
     status = _default_status()
     priority = schedule.priority or _default_priority()
@@ -87,9 +86,8 @@ def generate_from_schedule(schedule, *, advance=True):
     return work_order
 
 
-@shared_task(name="workorders.generate_due_work_orders")
 def generate_due_work_orders():
-    """Beat entrypoint: generate work orders for every due schedule."""
+    """Generate work orders for every due schedule."""
     from .models import RecurringMaintenanceSchedule
 
     now = timezone.now()

@@ -428,3 +428,11 @@ class TeamPage(RolePermissionRequiredMixin, TemplateView):
 
     template_name = "accounts/team.html"
     nav_permission_key = "team"
+
+
+class OrganizationLogoView(APIView):
+    permission_classes = [IsActiveOrgMember]
+
+    def get(self, request):
+        from core.private_files import private_file
+        return private_file(request.user.organization.logo.name)

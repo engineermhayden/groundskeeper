@@ -1,26 +1,10 @@
-"""
-DRF views for the media library (Step 9).
-
-Two upload paths are exposed:
-
-* **Presigned direct-to-S3**, ``initiate`` hands back either a single presigned
-  ``PUT`` URL or a multipart ``UploadId`` (with ``sign-part`` / ``complete`` /
-  ``abort``). The browser streams bytes straight to object storage; Django only
-  records metadata. This is the no-cap, large-video path.
-* **Server-side direct**, ``uploads/direct/`` accepts ``multipart/form-data``
-  in a single request (camera-friendly for field staff and the local-dev
-  fallback when S3 is not configured).
-
-All assets are tenant-scoped, soft-delete aware (``restore``/``?include_deleted``
-inherited from :class:`TenantModelViewSet`), property/unit auto-matched
-(Step 7), and support **versioning** via ``replaces`` / the ``new-version``
-action.
-"""
+"""Tenant media library and local uploads."""
 from __future__ import annotations
 
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import status as http_status
-from rest_framework import viewsets
+from django.db import transaction
+from core.private_files import private_file
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -29,15 +13,11 @@ from accounts.permissions import HasRolePermission, IsActiveOrgMember
 from core.viewsets import TenantModelViewSet
 from properties.resolution import resolve_property
 
-from . import s3
 from .models import MediaAsset
 from .serializers import (
-    AbortUploadSerializer,
-    CompleteUploadSerializer,
     DirectUploadSerializer,
     InitiateUploadSerializer,
     MediaAssetSerializer,
-    SignPartSerializer,
     resolve_parent_content_type,
 )
 from .tasks import generate_thumbnail
@@ -49,17 +29,6 @@ def _current_org(request):
     return getattr(request, "organization", None) or getattr(
         getattr(request, "user", None), "organization", None
     )
-
-
-def _enqueue_thumbnail(asset):
-    """Kick the thumbnail task, tolerating a broker being unavailable."""
-    try:
-        generate_thumbnail.delay(asset.id)
-    except Exception:  # noqa: BLE001 - run inline so dev without a worker still works
-        try:
-            generate_thumbnail(asset.id)
-        except Exception:  # noqa: BLE001
-            pass
 
 
 def _resolve_scope(request, data):
@@ -75,6 +44,8 @@ def _resolve_scope(request, data):
     if result.error in {"property_out_of_scope", "property_not_found"}:
         return None, None, result.error
     resolved_prop = result.property or prop
+    if unit and (unit.organization_id != request.user.organization_id or unit.property_id != getattr(resolved_prop, "pk", None)):
+        return None, None, "unit_out_of_scope"
     resolved_unit = unit or result.unit
     return resolved_prop, resolved_unit, None
 
@@ -212,7 +183,7 @@ class MediaAssetViewSet(TenantModelViewSet):
             qs = qs.filter(tags__slug=tag)
 
         # Default to current versions only unless explicitly including history.
-        if params.get("include_versions") != "true":
+        if self.action == "list" and params.get("include_versions") != "true":
             qs = qs.filter(is_current=True)
 
         return qs.distinct()
@@ -237,19 +208,27 @@ class MediaAssetViewSet(TenantModelViewSet):
         serializer = self.get_serializer(chain, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=["get"], url_path="download")
-    def download(self, request, *args, **kwargs):
-        """Return a fresh presigned/storage URL for the original object."""
-        from .serializers import _asset_url
-
+    @action(detail=True, methods=["get"])
+    def download(self, request, **kwargs):
         asset = self.get_object()
-        url = _asset_url(asset)
+        url = self.get_serializer(asset).data["url"]
         if not url:
-            return Response(
-                {"detail": "No downloadable content."},
-                status=http_status.HTTP_404_NOT_FOUND,
-            )
+            return Response({"detail": "Local file unavailable."}, status=404)
         return Response({"url": url})
+
+    @action(detail=True, methods=["get"])
+    def content(self, request, **kwargs):
+        asset = self.get_object()
+        if asset.storage_backend != MediaAsset.StorageBackend.LOCAL or not asset.is_completed:
+            return Response({"detail": "Local file unavailable."}, status=404)
+        return private_file(asset.file.name, asset.original_filename)
+
+    @action(detail=True, methods=["get"])
+    def thumbnail(self, request, **kwargs):
+        asset = self.get_object()
+        if asset.storage_backend != MediaAsset.StorageBackend.LOCAL or not asset.has_thumbnail:
+            return Response(status=404)
+        return private_file(asset.thumbnail_key, "thumbnail.jpg")
 
 
 class _UploadBaseView(APIView):
@@ -262,199 +241,33 @@ class _UploadBaseView(APIView):
 
 
 class InitiateUploadView(_UploadBaseView):
-    """Begin a presigned direct-to-S3 upload (single PUT or multipart)."""
-
-    def post(self, request, *args, **kwargs):
-        serializer = InitiateUploadSerializer(
-            data=request.data, context={"request": request}
-        )
+    def post(self, request):
+        serializer = InitiateUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-
-        if not s3.s3_enabled():
-            # No object store configured, instruct the client to use the
-            # single-request server-side direct endpoint instead.
-            return Response(
-                {
-                    "mode": "direct",
-                    "direct_url": "/api/media/uploads/direct/",
-                    "detail": "Object storage is not configured; use direct upload.",
-                },
-                status=http_status.HTTP_200_OK,
-            )
-
-        asset, errors = _build_asset(
-            request, data, storage_backend=MediaAsset.StorageBackend.S3
-        )
-        if errors:
-            return Response(errors, status=http_status.HTTP_400_BAD_REQUEST)
-
-        s3.ensure_bucket()
-        key = s3.build_object_key(asset.organization_id, asset.original_filename)
-        asset.storage_key = key
-        asset.bucket = s3.get_bucket()
-        asset.upload_status = MediaAsset.UploadStatus.UPLOADING
-
-        multipart = bool(data.get("multipart"))
-        if multipart:
-            upload_id = s3.create_multipart_upload(key, content_type=asset.mime_type)
-            asset.upload_id = upload_id
-            asset.is_multipart = True
-            asset.save()
-            _apply_tags(asset, data)
-            return Response(
-                {
-                    "mode": "multipart",
-                    "asset": asset.id,
-                    "key": key,
-                    "upload_id": upload_id,
-                    "part_size": s3.DEFAULT_PART_SIZE,
-                    "media": self._serialize(asset, request),
-                },
-                status=http_status.HTTP_201_CREATED,
-            )
-
-        asset.save()
-        _apply_tags(asset, data)
-        url = s3.presign_put(key, content_type=asset.mime_type)
-        return Response(
-            {
-                "mode": "put",
-                "asset": asset.id,
-                "key": key,
-                "url": url,
-                "media": self._serialize(asset, request),
-            },
-            status=http_status.HTTP_201_CREATED,
-        )
-
-
-class SignPartView(_UploadBaseView):
-    """Return a presigned URL for a single multipart part."""
-
-    def post(self, request, *args, **kwargs):
-        serializer = SignPartSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        org = _current_org(request)
-        asset = MediaAsset.all_objects.filter(
-            pk=serializer.validated_data["asset"]
-        ).first()
-        if asset is None or (org is not None and asset.organization_id != org.id):
-            return Response(status=http_status.HTTP_404_NOT_FOUND)
-        if not asset.is_multipart or not asset.upload_id:
-            return Response(
-                {"detail": "Asset is not a multipart upload."},
-                status=http_status.HTTP_400_BAD_REQUEST,
-            )
-        url = s3.sign_upload_part(
-            asset.storage_key,
-            asset.upload_id,
-            serializer.validated_data["part_number"],
-        )
-        return Response({"url": url})
-
-
-class CompleteUploadView(_UploadBaseView):
-    """Finalize an upload (multipart complete or single-PUT confirmation)."""
-
-    def post(self, request, *args, **kwargs):
-        serializer = CompleteUploadSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        org = _current_org(request)
-        asset = MediaAsset.all_objects.filter(
-            pk=serializer.validated_data["asset"]
-        ).first()
-        if asset is None or (org is not None and asset.organization_id != org.id):
-            return Response(status=http_status.HTTP_404_NOT_FOUND)
-
-        if asset.is_multipart and asset.upload_id:
-            parts = serializer.validated_data.get("parts") or []
-            if not parts:
-                return Response(
-                    {"detail": "Multipart completion requires parts."},
-                    status=http_status.HTTP_400_BAD_REQUEST,
-                )
-            try:
-                s3.complete_multipart_upload(asset.storage_key, asset.upload_id, parts)
-            except Exception as exc:  # noqa: BLE001
-                return Response(
-                    {"detail": f"Could not complete upload: {exc}"},
-                    status=http_status.HTTP_400_BAD_REQUEST,
-                )
-
-        # Backfill size from the stored object when the client did not report it.
-        if not asset.file_size:
-            head = s3.head_object(asset.storage_key)
-            if head and head.get("ContentLength"):
-                asset.file_size = head["ContentLength"]
-
-        asset.upload_status = MediaAsset.UploadStatus.COMPLETED
-        asset.upload_id = ""
-        asset.save()
-        _supersede_previous(asset)
-        _enqueue_thumbnail(asset)
-        return Response(self._serialize(asset, request))
-
-
-class AbortUploadView(_UploadBaseView):
-    """Cancel an in-flight upload and clean up S3 parts + the placeholder row."""
-
-    def post(self, request, *args, **kwargs):
-        serializer = AbortUploadSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        org = _current_org(request)
-        asset = MediaAsset.all_objects.filter(
-            pk=serializer.validated_data["asset"]
-        ).first()
-        if asset is None or (org is not None and asset.organization_id != org.id):
-            return Response(status=http_status.HTTP_404_NOT_FOUND)
-        if asset.is_multipart and asset.upload_id and asset.storage_key:
-            s3.abort_multipart_upload(asset.storage_key, asset.upload_id)
-        asset.upload_status = MediaAsset.UploadStatus.FAILED
-        asset.save(update_fields=["upload_status", "updated_at"])
-        asset.hard_delete()
-        return Response(status=http_status.HTTP_204_NO_CONTENT)
+        return Response({"mode": "direct", "direct_url": "/api/media/uploads/direct/"})
 
 
 class DirectUploadView(_UploadBaseView):
-    """
-    Single-request, camera-friendly upload.
-
-    Accepts ``multipart/form-data`` with a ``file`` plus metadata, stores the
-    bytes (S3 via django-storages when configured, else local filesystem), and
-    returns the completed asset. Ideal for phones in the field.
-    """
-
-    def post(self, request, *args, **kwargs):
-        serializer = DirectUploadSerializer(
-            data=request.data, context={"request": request}
-        )
+    def post(self, request):
+        serializer = DirectUploadSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         upload = data["file"]
-
-        backend = (
-            MediaAsset.StorageBackend.S3
-            if s3.s3_enabled()
-            else MediaAsset.StorageBackend.LOCAL
-        )
-        asset, errors = _build_asset(request, data, storage_backend=backend)
+        asset, errors = _build_asset(request, data, storage_backend=MediaAsset.StorageBackend.LOCAL)
         if errors:
             return Response(errors, status=http_status.HTTP_400_BAD_REQUEST)
 
-        asset.file_size = getattr(upload, "size", None)
-        asset.upload_status = MediaAsset.UploadStatus.UPLOADING
-        asset.save()
-        # Persist via Django storage (S3Boto3Storage when USE_S3, else local).
-        asset.file.save(asset.original_filename, upload, save=False)
-        if backend == MediaAsset.StorageBackend.S3:
-            asset.storage_key = asset.file.name
-            asset.bucket = s3.get_bucket()
+        asset.file_size = upload.size
         asset.upload_status = MediaAsset.UploadStatus.COMPLETED
-        asset.save()
-        _apply_tags(asset, data)
-        _supersede_previous(asset)
-        _enqueue_thumbnail(asset)
-        return Response(
-            self._serialize(asset, request), status=http_status.HTTP_201_CREATED
-        )
+        asset.file.save(upload.name, upload, save=False)
+        try:
+            with transaction.atomic():
+                asset.save()
+                _apply_tags(asset, data)
+                _supersede_previous(asset)
+                generate_thumbnail(asset.pk)
+        except Exception:
+            asset.file.delete(save=False)
+            raise
+        asset.refresh_from_db()
+        return Response(self._serialize(asset, request), status=http_status.HTTP_201_CREATED)

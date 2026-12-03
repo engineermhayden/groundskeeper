@@ -1,7 +1,7 @@
 /* Groundskeeper™, Admin monitoring dashboard (Step 15)
  * Vanilla JS over the DRF /api/monitoring/* endpoints. Tabbed sections, Chart.js
  * visualizations (theme-aware), and management actions: user activate/deactivate,
- * usage-alert acknowledge, feedback review/feature, waitlist mark-contacted,
+ * feedback review/feature, waitlist mark-contacted,
  * reference-data links, and trash restore. Admin-only (server-enforced).
  */
 (function () {
@@ -106,10 +106,7 @@
         kpi("Users", `${num(d.active_users)}/${num(d.users)}`, "active / total"),
         kpi("Active subs", num(d.active_subscriptions)),
         kpi("MRR", money(d.mrr_cents)),
-        kpi("AI requests (30d)", num(d.ai_requests_30d)),
-        kpi("AI cost (30d)", money(d.ai_cost_cents_30d)),
         kpi("Pending feedback", num(d.pending_feedback)),
-        kpi("Open alerts", num(d.open_usage_alerts)),
       ].join("");
       setHealthPill(d.health && d.health.overall_status);
     } catch (e) {
@@ -130,14 +127,12 @@
   // ---- Overview -----------------------------------------------------------
   async function loadOverview() {
     try {
-      const [subs, health, alerts] = await Promise.all([
+      const [subs, health] = await Promise.all([
         api(`${API}/subscriptions/`),
         api(`${API}/health/`),
-        api(`${API}/usage-alerts/?unacknowledged=true`),
       ]);
       renderTierChart(subs.by_tier);
       renderHealthComponents(health.live);
-      renderAlerts(alerts.results || alerts);
     } catch (e) {
       toast("Failed to load overview: " + e.message, "error");
     }
@@ -162,24 +157,6 @@
         <span class="hc-latency">${num(c.latency_ms)} ms</span></li>`
     ).join("");
   }
-  async function renderAlerts(rows) {
-    rows = rows || [];
-    const el = $("#alerts-table");
-    if (!rows.length) { el.innerHTML = '<p class="muted">No open alerts. 🎉</p>'; return; }
-    el.innerHTML = table(
-      ["Tenant", "Type", "Used/Limit", "%", "When", ""],
-      rows.map((a) => [
-        esc(a.organization_name), esc(a.alert_type_display),
-        `${num(a.used)}/${num(a.limit)}`, `${a.percent}%`, fmtDate(a.alert_date),
-        `<button class="btn-ghost btn-xs" data-ack="${a.id}">Acknowledge</button>`,
-      ])
-    );
-    $$("[data-ack]", el).forEach((b) => b.addEventListener("click", async () => {
-      try { await api(`${API}/usage-alerts/${b.dataset.ack}/acknowledge/`, { method: "POST", body: "{}" }); toast("Alert acknowledged"); loadOverview(); loadSummary(); }
-      catch (e) { toast(e.message, "error"); }
-    }));
-  }
-
   // ---- Users --------------------------------------------------------------
   let userSearchTimer = null;
   async function loadUsers() {
@@ -209,56 +186,6 @@
     clearTimeout(userSearchTimer);
     userSearchTimer = setTimeout(loadUsers, 300);
   });
-
-  // ---- AI usage -----------------------------------------------------------
-  async function loadAI() {
-    try {
-      const d = await api(`${API}/ai-usage/?days=30`);
-      renderAITimeseries(d.timeseries);
-      renderAICost(d.by_tenant);
-      renderAITable(d.by_tenant);
-    } catch (e) { toast("Failed to load AI usage: " + e.message, "error"); }
-  }
-  function renderAITimeseries(series) {
-    series = series || [];
-    const p = palette();
-    makeChart("chart-ai-timeseries", {
-      type: "line",
-      data: {
-        labels: series.map((s) => s.date.slice(5)),
-        datasets: [
-          { label: "Requests", data: series.map((s) => s.requests), borderColor: p.gk, backgroundColor: "transparent", tension: 0.3, yAxisID: "y" },
-          { label: "Cost ($)", data: series.map((s) => (s.cost_cents || 0) / 100), borderColor: p.series[1], backgroundColor: "transparent", tension: 0.3, yAxisID: "y1" },
-        ],
-      },
-      options: {
-        interaction: { mode: "index", intersect: false },
-        scales: { y: { position: "left", beginAtZero: true }, y1: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false } } },
-        plugins: { legend: { position: "bottom" } },
-      },
-    });
-  }
-  function renderAICost(byTenant) {
-    const top = (byTenant || []).slice(0, 8);
-    const p = palette();
-    makeChart("chart-ai-cost", {
-      type: "bar",
-      data: { labels: top.map((t) => t.organization_name), datasets: [{ label: "Cost ($)", data: top.map((t) => (t.cost_cents || 0) / 100), backgroundColor: p.gk }] },
-      options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } },
-    });
-  }
-  function renderAITable(byTenant) {
-    const el = $("#ai-table");
-    byTenant = byTenant || [];
-    if (!byTenant.length) { el.innerHTML = '<p class="muted">No AI usage recorded.</p>'; return; }
-    el.innerHTML = table(
-      ["Tenant", "Plan", "Requests", "Tokens", "Errors", "Est. cost"],
-      byTenant.map((t) => [
-        esc(t.organization_name), esc(t.plan_tier || "—"), num(t.requests),
-        num(t.tokens), num(t.errors), money(t.cost_cents),
-      ])
-    );
-  }
 
   // ---- Subscriptions ------------------------------------------------------
   async function loadSubs() {
@@ -419,7 +346,6 @@
   const LOADERS = {
     overview: loadOverview,
     users: loadUsers,
-    ai: loadAI,
     subs: loadSubs,
     feedback: loadFeedback,
     waitlist: loadWaitlist,

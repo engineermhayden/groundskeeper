@@ -17,7 +17,8 @@ logger = logging.getLogger(__name__)
 
 def is_configured() -> bool:
     return bool(
-        getattr(settings, "TWILIO_ACCOUNT_SID", "")
+        not settings.OFFLINE
+        and getattr(settings, "TWILIO_ACCOUNT_SID", "")
         and getattr(settings, "TWILIO_AUTH_TOKEN", "")
         and getattr(settings, "TWILIO_FROM_NUMBER", "")
     )

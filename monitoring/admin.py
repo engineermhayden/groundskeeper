@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from django.contrib import admin
 
-from .models import Feedback, SubscriptionEvent, SystemHealthSnapshot, UsageAlert
+from .models import Feedback, SubscriptionEvent, SystemHealthSnapshot
 
 
 @admin.register(SubscriptionEvent)
@@ -12,14 +12,6 @@ class SubscriptionEventAdmin(admin.ModelAdmin):
     list_filter = ("source", "new_status")
     search_fields = ("organization__name", "stripe_subscription_id", "stripe_event_id")
     date_hierarchy = "created_at"
-
-
-@admin.register(UsageAlert)
-class UsageAlertAdmin(admin.ModelAdmin):
-    list_display = ("organization", "alert_type", "alert_date", "percent", "acknowledged")
-    list_filter = ("alert_type", "acknowledged", "plan_tier")
-    search_fields = ("organization__name",)
-    date_hierarchy = "alert_date"
 
 
 @admin.register(SystemHealthSnapshot)

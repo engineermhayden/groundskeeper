@@ -27,6 +27,7 @@ from typing import Any, Optional
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db import transaction
 from django.utils import timezone
 
 from . import realtime, sms
@@ -114,11 +115,14 @@ def notify(
     )
 
     # In-app realtime push + unread badge refresh.
-    try:
-        realtime.push_notification(recipient.id, serialize_notification(n))
-        realtime.push_unread_count(recipient.id, unread_count(recipient))
-    except Exception:  # pragma: no cover
-        logger.debug("Realtime notification push failed", exc_info=True)
+    def publish():
+        try:
+            realtime.push_notification(recipient.id, serialize_notification(n))
+            realtime.push_unread_count(recipient.id, unread_count(recipient))
+        except Exception:  # pragma: no cover
+            logger.debug("Realtime notification push failed", exc_info=True)
+
+    transaction.on_commit(publish)
 
     # Email fan-out (best-effort).
     if email and getattr(recipient, "email", ""):

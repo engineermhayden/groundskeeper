@@ -3,7 +3,7 @@ Transactional email helpers for the auth flows.
 
 Builds absolute activation / password-reset links (preferring
 ``settings.FRONTEND_BASE_URL``, falling back to the request origin) and sends
-plain-text mail via the configured backend (console in dev, SMTP in prod).
+plain-text mail via the configured backend (local files on the workstation).
 """
 from __future__ import annotations
 

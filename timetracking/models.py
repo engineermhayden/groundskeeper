@@ -4,12 +4,12 @@ Time, Mileage & Reimbursement models for Groundskeeper™ (Step 11).
 Three tenant-owned domains, each soft-deletable and auto-filed against the
 central **property number** (Step 7 auto-matching):
 
-* **TimeEntry**, a worker's clock-in / clock-out shift with PostGIS capture
+* **TimeEntry**, a worker's clock-in / clock-out shift with WGS84 capture
   points for where they clocked in and out, an optional break, an optional
   hourly rate, and a draft → submitted → approved/rejected → paid approval
   workflow.
-* **MileageLog**, a reimbursable trip with PostGIS start/end points and an
-  optional PostGIS ``route`` LineString. The **rate-per-mile comes from the
+* **MileageLog**, a reimbursable trip with WGS84 start/end points and an
+  optional WGS84 ``route`` LineString. The **rate-per-mile comes from the
   editable ``reference.MileageRate`` table** (snapshotted onto the log so
   historical amounts stay correct), and the payable amount is computed from
   distance × rate. Same approval workflow.
@@ -27,7 +27,6 @@ from __future__ import annotations
 import builtins
 from decimal import Decimal
 
-from django.contrib.gis.db import models as gis_models
 from django.db import models
 
 from core.models import TenantScopedModel
@@ -44,7 +43,7 @@ class ApprovalWorkflow(models.TextChoices):
 
 
 class TimeEntry(TenantScopedModel):
-    """A worker's clock-in/clock-out shift with PostGIS capture points."""
+    """A worker's clock-in/clock-out shift with WGS84 capture points."""
 
     user = models.ForeignKey(
         "accounts.User",
@@ -74,13 +73,9 @@ class TimeEntry(TenantScopedModel):
     clock_in_at = models.DateTimeField()
     clock_out_at = models.DateTimeField(null=True, blank=True)
 
-    # PostGIS clock-in/out capture points (lng/lat).
-    clock_in_location = gis_models.PointField(
-        geography=True, null=True, blank=True
-    )
-    clock_out_location = gis_models.PointField(
-        geography=True, null=True, blank=True
-    )
+    # WGS84 clock-in/out capture points (lng/lat).
+    clock_in_location = models.JSONField(null=True, blank=True)
+    clock_out_location = models.JSONField(null=True, blank=True)
 
     break_minutes = models.PositiveIntegerField(default=0)
     hourly_rate_cents = models.PositiveIntegerField(default=0)
@@ -146,7 +141,7 @@ class TimeEntry(TenantScopedModel):
 
 
 class MileageLog(TenantScopedModel):
-    """A reimbursable trip with a PostGIS route and a reference rate-per-mile."""
+    """A reimbursable trip with a WGS84 route and a reference rate-per-mile."""
 
     user = models.ForeignKey(
         "accounts.User",
@@ -176,10 +171,10 @@ class MileageLog(TenantScopedModel):
     trip_date = models.DateField(db_index=True)
     purpose = models.CharField(max_length=255, blank=True)
 
-    # PostGIS start/end points + optional driven route.
-    start_location = gis_models.PointField(geography=True, null=True, blank=True)
-    end_location = gis_models.PointField(geography=True, null=True, blank=True)
-    route = gis_models.LineStringField(geography=True, null=True, blank=True)
+    # WGS84 start/end points + optional driven route.
+    start_location = models.JSONField(null=True, blank=True)
+    end_location = models.JSONField(null=True, blank=True)
+    route = models.JSONField(null=True, blank=True)
 
     start_address = models.CharField(max_length=255, blank=True)
     end_address = models.CharField(max_length=255, blank=True)

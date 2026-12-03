@@ -1,7 +1,7 @@
 """DRF serializers for the time / mileage / reimbursement domain (Step 11)."""
 from __future__ import annotations
 
-from django.contrib.gis.geos import LineString, Point
+from core.coordinates import coordinate_pair
 from rest_framework import serializers
 
 from accounting.models import Expense
@@ -43,20 +43,20 @@ def _validate_same_org(value, context, label="record"):
 
 
 def _point(value):
-    """Build a PostGIS point from a {latitude, longitude} mapping."""
+    """Build a WGS84 point from a {latitude, longitude} mapping."""
     if not value:
         return None
     lat = value.get("latitude")
     lng = value.get("longitude")
     if lat is None or lng is None:
         return None
-    return Point(float(lng), float(lat))
+    return coordinate_pair(lng, lat)
 
 
 def _point_repr(point):
     if point is None:
         return None
-    return {"latitude": point.y, "longitude": point.x}
+    return {"latitude": point[1], "longitude": point[0]}
 
 
 # --------------------------------------------------------------------------- #
@@ -277,7 +277,7 @@ class MileageLogSerializer(PropertyAutoMatchMixin, serializers.ModelSerializer):
         data["start_location"] = _point_repr(instance.start_location)
         data["end_location"] = _point_repr(instance.end_location)
         data["route"] = (
-            [list(c) for c in instance.route.coords] if instance.route else None
+            instance.route if instance.route else None
         )
         return data
 
@@ -310,7 +310,7 @@ class MileageLogSerializer(PropertyAutoMatchMixin, serializers.ModelSerializer):
         if "route" in attrs:
             coords = attrs.get("route")
             if coords and len(coords) >= 2:
-                attrs["route"] = LineString([tuple(c) for c in coords], srid=4326)
+                attrs["route"] = [coordinate_pair(*pair) for pair in coords]
             else:
                 attrs["route"] = None
 

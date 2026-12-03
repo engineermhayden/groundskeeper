@@ -24,14 +24,13 @@ from accounts.models import Organization, User
 from billing.models import PaymentWaitlistEntry, Plan, Subscription
 
 from . import metrics
-from .models import Feedback, SubscriptionEvent, SystemHealthSnapshot, UsageAlert
+from .models import Feedback, SubscriptionEvent, SystemHealthSnapshot
 from .permissions import IsDashboardAdmin, is_platform_admin
 from .serializers import (
     FeedbackReviewSerializer,
     FeedbackSerializer,
     SubscriptionEventSerializer,
     SystemHealthSnapshotSerializer,
-    UsageAlertSerializer,
     UserAdminSerializer,
 )
 
@@ -73,18 +72,9 @@ class DashboardSummaryView(APIView):
             status__in=[Subscription.Status.ACTIVE, Subscription.Status.TRIALING]
         ).count()
 
-        # 30-day usage roll-up.
-        usage = metrics.ai_usage_by_tenant(days=30)
-        if not is_platform_admin(user):
-            usage = [u for u in usage if u.organization_id in org_ids]
-        total_requests = sum(u.requests for u in usage)
-        total_cost_cents = sum(u.cost_cents for u in usage)
 
         pending_feedback = _scope_qs(
             Feedback.objects.filter(status=Feedback.Status.PENDING), user
-        ).count()
-        open_alerts = _scope_qs(
-            UsageAlert.objects.filter(acknowledged=False), user
         ).count()
         waitlist_open = PaymentWaitlistEntry.objects.filter(contacted=False)
         if not is_platform_admin(user):
@@ -99,10 +89,7 @@ class DashboardSummaryView(APIView):
                 "active_users": users_qs.filter(is_active=True).count(),
                 "active_subscriptions": active_subs,
                 "mrr_cents": _mrr_cents(subs),
-                "ai_requests_30d": total_requests,
-                "ai_cost_cents_30d": total_cost_cents,
                 "pending_feedback": pending_feedback,
-                "open_usage_alerts": open_alerts,
                 "waitlist_open": waitlist_open.count(),
                 "platform_admin": is_platform_admin(user),
                 "health": {
@@ -124,54 +111,9 @@ def _mrr_cents(subscriptions) -> int:
         price = sub.plan.monthly_price_cents or 0
         if sub.billing_interval == Subscription.Interval.YEAR:
             # Annual plans are still summarized as a monthly figure.
-            price = int(round(price))
+            price = round(sub.plan.annual_price_cents / 12)
         total += price
     return total
-
-
-# ---------------------------------------------------------------------------
-# AI usage + cost analytics
-# ---------------------------------------------------------------------------
-class AIUsageView(APIView):
-    permission_classes = [IsDashboardAdmin]
-
-    def get(self, request):
-        user = request.user
-        days = _int_param(request, "days", 30, lo=1, hi=365)
-        org_ids = list(visible_orgs(user).values_list("id", flat=True))
-
-        by_tenant = metrics.ai_usage_by_tenant(days=days)
-        if not is_platform_admin(user):
-            by_tenant = [u for u in by_tenant if u.organization_id in org_ids]
-
-        org_filter = None
-        if not is_platform_admin(user):
-            org_filter = getattr(user, "organization", None)
-        series = metrics.ai_usage_timeseries(days=min(days, 60), organization=org_filter)
-
-        return Response(
-            {
-                "cost_per_1k_cents": int(metrics.ai_cost_per_1k() * 100),
-                "by_tenant": [
-                    {
-                        "organization_id": u.organization_id,
-                        "organization_name": u.organization_name,
-                        "plan_tier": u.plan_tier,
-                        "requests": u.requests,
-                        "tokens": u.tokens,
-                        "cost_cents": u.cost_cents,
-                        "errors": u.errors,
-                    }
-                    for u in by_tenant
-                ],
-                "timeseries": series,
-                "totals": {
-                    "requests": sum(u.requests for u in by_tenant),
-                    "tokens": sum(u.tokens for u in by_tenant),
-                    "cost_cents": sum(u.cost_cents for u in by_tenant),
-                },
-            }
-        )
 
 
 # ---------------------------------------------------------------------------
@@ -252,28 +194,6 @@ class SubscriptionEventViewSet(viewsets.ReadOnlyModelViewSet):
         return _scope_qs(
             SubscriptionEvent.objects.select_related("organization"), self.request.user
         ).order_by("-created_at")
-
-
-# ---------------------------------------------------------------------------
-# Usage alerts (list + acknowledge)
-# ---------------------------------------------------------------------------
-class UsageAlertViewSet(viewsets.ReadOnlyModelViewSet):
-    permission_classes = [IsDashboardAdmin]
-    serializer_class = UsageAlertSerializer
-
-    def get_queryset(self):
-        qs = _scope_qs(
-            UsageAlert.objects.select_related("organization"), self.request.user
-        )
-        if self.request.query_params.get("unacknowledged") == "true":
-            qs = qs.filter(acknowledged=False)
-        return qs.order_by("-created_at")
-
-    @action(detail=True, methods=["post"], url_path="acknowledge")
-    def acknowledge(self, request, pk=None):
-        alert = self.get_object()
-        alert.acknowledge(request.user)
-        return Response(self.get_serializer(alert).data)
 
 
 # ---------------------------------------------------------------------------

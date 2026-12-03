@@ -30,11 +30,6 @@ urlpatterns = [
         name="portal-session",
     ),
     path("waitlist/", api_views.WaitlistJoinView.as_view(), name="waitlist"),
-    path(
-        "byok-discount/",
-        api_views.ByokDiscountToggleView.as_view(),
-        name="byok-discount",
-    ),
     path("webhook/", api_views.StripeWebhookView.as_view(), name="webhook"),
 ] + router.urls
 

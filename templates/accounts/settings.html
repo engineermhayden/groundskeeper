@@ -21,7 +21,7 @@
       <div class="org-identity">
         <span class="org-logo-frame" id="org-logo-frame">
           {% if user.organization.logo %}
-            <img id="org-logo-img" src="{{ user.organization.logo.url }}"
+            <img id="org-logo-img" src="/api/auth/organization/logo/"
                  alt="{{ user.organization.name }} logo" />
           {% else %}
             <span class="org-logo-empty" id="org-logo-empty" aria-hidden="true">

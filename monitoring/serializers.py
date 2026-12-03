@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from .models import Feedback, SubscriptionEvent, SystemHealthSnapshot, UsageAlert
+from .models import Feedback, SubscriptionEvent, SystemHealthSnapshot
 
 
 class SubscriptionEventSerializer(serializers.ModelSerializer):
@@ -24,33 +24,6 @@ class SubscriptionEventSerializer(serializers.ModelSerializer):
             "stripe_subscription_id",
             "note",
             "is_churn",
-            "created_at",
-        ]
-        read_only_fields = fields
-
-
-class UsageAlertSerializer(serializers.ModelSerializer):
-    organization_name = serializers.CharField(source="organization.name", read_only=True)
-    alert_type_display = serializers.CharField(
-        source="get_alert_type_display", read_only=True
-    )
-
-    class Meta:
-        model = UsageAlert
-        fields = [
-            "id",
-            "organization",
-            "organization_name",
-            "alert_date",
-            "alert_type",
-            "alert_type_display",
-            "plan_tier",
-            "used",
-            "limit",
-            "percent",
-            "message",
-            "acknowledged",
-            "acknowledged_at",
             "created_at",
         ]
         read_only_fields = fields
